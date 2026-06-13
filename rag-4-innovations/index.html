@@ -1,0 +1,3514 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAG — The 4 Innovations That Made It Work</title>
+
+  <!-- CDN dependencies -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --heritage: #002D72;
+      --spirit:   #68ACE5;
+      --gold:     #F1C400;
+      --teal:     #009B77;
+      --red:      #C0392B;
+      --gray-100: #f4f6f9;
+      --gray-200: #e2e8f0;
+      --gray-400: #94a3b8;
+      --gray-700: #334155;
+      --gray-900: #0f172a;
+      --white:    #ffffff;
+      --code-bg:  #1e1e2e;
+      --code-fg:  #cdd6f4;
+    }
+
+    html { scroll-behavior: smooth; font-size: 16px; }
+
+    body {
+      font-family: system-ui, Tahoma, sans-serif;
+      color: var(--gray-900);
+      background: var(--gray-100);
+      line-height: 1.6;
+    }
+
+    h1, h2, h3, h4, h5 {
+      font-family: Georgia, 'Times New Roman', serif;
+      line-height: 1.25;
+    }
+
+    a { color: var(--spirit); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Sticky Nav ── */
+    #sticky-nav {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: var(--heritage);
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 0;
+      padding: 0 1rem;
+      overflow-x: auto;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    #sticky-nav .nav-brand {
+      font-family: Georgia, serif;
+      font-weight: bold;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      padding: 0.75rem 1rem 0.75rem 0;
+      border-right: 1px solid rgba(255,255,255,0.2);
+      margin-right: 0.5rem;
+      color: var(--gold);
+      letter-spacing: 0.03em;
+    }
+
+    #sticky-nav a {
+      color: var(--white);
+      text-decoration: none;
+      font-size: 0.8rem;
+      padding: 0.75rem 0.65rem;
+      white-space: nowrap;
+      opacity: 0.85;
+      border-bottom: 2px solid transparent;
+      transition: opacity 0.15s, border-color 0.15s;
+    }
+
+    #sticky-nav a:hover {
+      opacity: 1;
+      border-bottom-color: var(--gold);
+      text-decoration: none;
+    }
+
+    /* ── Loading / Error Banners ── */
+    #embed-banner {
+      display: none;
+      background: var(--spirit);
+      color: var(--white);
+      text-align: center;
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      position: sticky;
+      top: 44px;
+      z-index: 999;
+    }
+
+    #api-error {
+      display: none;
+      background: #fef2f2;
+      border-left: 4px solid var(--red);
+      color: #7f1d1d;
+      padding: 0.75rem 1.25rem;
+      font-size: 0.9rem;
+      margin: 0.5rem 1rem;
+      border-radius: 4px;
+    }
+
+    /* ── Section Layout ── */
+    section {
+      padding: 4rem 1.5rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    section + section { border-top: 1px solid var(--gray-200); }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--spirit);
+      margin-bottom: 0.5rem;
+    }
+
+    .section-title {
+      font-size: 1.9rem;
+      color: var(--heritage);
+      margin-bottom: 1.25rem;
+    }
+
+    .section-subtitle {
+      font-size: 1rem;
+      color: var(--gray-700);
+      max-width: 640px;
+      margin-bottom: 2rem;
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--white);
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08), 0 2px 12px rgba(0,0,0,0.04);
+      padding: 1.5rem;
+    }
+
+    /* ── Contrast Cards (secA) ── */
+    .contrast-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-top: 2rem;
+    }
+
+    .contrast-cards .card-bad {
+      background: var(--white);
+      border-radius: 8px;
+      padding: 1.5rem;
+      border: 2px solid var(--red);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .contrast-cards .card-good {
+      background: var(--white);
+      border-radius: 8px;
+      padding: 1.5rem;
+      border: 2px solid var(--teal);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .contrast-cards h3 {
+      font-size: 1.1rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .contrast-cards .card-bad h3 { color: var(--red); }
+    .contrast-cards .card-good h3 { color: var(--teal); }
+
+    .contrast-cards p { font-size: 0.92rem; color: var(--gray-700); line-height: 1.55; }
+    .contrast-cards .example-box {
+      margin-top: 1rem;
+      background: var(--gray-100);
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      font-size: 0.85rem;
+      font-style: italic;
+      color: var(--gray-700);
+    }
+
+    /* ── Chip ── */
+    .chip {
+      display: inline-block;
+      background: var(--spirit);
+      color: var(--white);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.2em 0.55em;
+      border-radius: 20px;
+      vertical-align: middle;
+      letter-spacing: 0.04em;
+    }
+
+    .chip-gold {
+      background: var(--gold);
+      color: var(--gray-900);
+    }
+
+    .chip-teal {
+      background: var(--teal);
+      color: var(--white);
+    }
+
+    .chip-red {
+      background: var(--red);
+      color: var(--white);
+    }
+
+    /* ── Four-Step Strip (secB) ── */
+    .step-strip {
+      display: flex;
+      align-items: flex-start;
+      gap: 0;
+      margin: 2rem 0;
+      overflow-x: auto;
+    }
+
+    .step-item {
+      flex: 1;
+      min-width: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 1.25rem 0.75rem;
+      background: var(--white);
+      border-top: 3px solid var(--spirit);
+      border-radius: 0;
+      position: relative;
+    }
+
+    .step-item:first-child { border-radius: 8px 0 0 8px; }
+    .step-item:last-child  { border-radius: 0 8px 8px 0; }
+
+    .step-item:not(:last-child)::after {
+      content: "→";
+      position: absolute;
+      right: -14px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 1.3rem;
+      color: var(--spirit);
+      z-index: 1;
+    }
+
+    .step-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--spirit);
+      color: var(--white);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      margin-bottom: 0.5rem;
+    }
+
+    .step-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--heritage);
+      margin-bottom: 0.25rem;
+    }
+
+    .step-desc {
+      font-size: 0.75rem;
+      color: var(--gray-700);
+    }
+
+    .worked-example {
+      background: var(--white);
+      border-left: 4px solid var(--gold);
+      border-radius: 0 8px 8px 0;
+      padding: 1.25rem 1.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .worked-example .we-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gray-400);
+      margin-bottom: 0.5rem;
+    }
+
+    .worked-example .we-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+    }
+
+    .we-q {
+      background: var(--gray-100);
+      border-radius: 4px;
+      padding: 0.3em 0.6em;
+      font-style: italic;
+      color: var(--gray-900);
+    }
+
+    .we-arrow { color: var(--gray-400); font-size: 1rem; }
+
+    .we-step {
+      background: var(--heritage);
+      color: var(--white);
+      border-radius: 4px;
+      padding: 0.3em 0.6em;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .we-answer {
+      background: var(--teal);
+      color: var(--white);
+      border-radius: 4px;
+      padding: 0.3em 0.75em;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    /* ── Innovation Blocks (secC) ── */
+    .innovation-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+      margin-top: 1.5rem;
+    }
+
+    .innovation-block {
+      background: var(--white);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08), 0 2px 12px rgba(0,0,0,0.04);
+    }
+
+    .innovation-header {
+      background: var(--heritage);
+      color: var(--white);
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .innovation-num {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: var(--gray-900);
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .innovation-header h3 {
+      font-size: 1.05rem;
+      font-family: Georgia, serif;
+      color: var(--white);
+    }
+
+    .innovation-body { padding: 1.5rem; }
+
+    .wb-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .wb-card {
+      background: var(--gray-100);
+      border-radius: 6px;
+      padding: 0.9rem 1rem;
+    }
+
+    .wb-card.breaks { border-left: 3px solid var(--red); }
+    .wb-card.fix    { border-left: 3px solid var(--teal); }
+
+    .wb-card-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gray-400);
+      margin-bottom: 0.4rem;
+    }
+
+    .wb-card.breaks .wb-card-label { color: var(--red); }
+    .wb-card.fix    .wb-card-label { color: var(--teal); }
+
+    .wb-card p { font-size: 0.85rem; color: var(--gray-700); }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .mini-demo {
+      background: var(--gray-100);
+      border-radius: 6px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      font-size: 0.85rem;
+      color: var(--gray-700);
+      min-height: 60px;
+      position: relative;
+    }
+
+    .mini-demo-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gray-400);
+      margin-bottom: 0.4rem;
+    }
+
+    /* ── Code Card ── */
+    .code-card {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      border-radius: 8px;
+      overflow: hidden;
+      font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    }
+
+    .code-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #181825;
+      padding: 0.55rem 1rem;
+      border-bottom: 1px solid #313244;
+    }
+
+    .code-card-filename {
+      font-size: 0.78rem;
+      color: #a6adc8;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .copy-btn {
+      font-size: 0.72rem;
+      background: #313244;
+      color: #cdd6f4;
+      border: none;
+      border-radius: 4px;
+      padding: 0.25em 0.6em;
+      cursor: pointer;
+      transition: background 0.15s;
+      font-family: system-ui, sans-serif;
+    }
+
+    .copy-btn:hover { background: #45475a; }
+    .copy-btn.copied { background: var(--teal); color: #fff; }
+
+    .code-card pre {
+      margin: 0;
+      padding: 1rem 1.25rem;
+      overflow-x: auto;
+      font-size: 0.78rem;
+      line-height: 1.6;
+      tab-size: 4;
+    }
+
+    .code-card code {
+      font-family: inherit;
+      white-space: pre;
+      color: var(--code-fg);
+    }
+
+    /* ── API Key Section (sec0) ── */
+    #sec0 {
+      background: var(--white);
+      border-bottom: 2px solid var(--spirit);
+    }
+
+    #sec0 section {
+      max-width: 960px;
+    }
+
+    .api-key-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: flex-end;
+      margin-top: 1.25rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--gray-700);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .form-group input {
+      padding: 0.55rem 0.85rem;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 6px;
+      font-size: 0.9rem;
+      font-family: system-ui, sans-serif;
+      color: var(--gray-900);
+      background: var(--white);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .form-group input:focus { border-color: var(--spirit); }
+
+    .form-group input[type="password"] { min-width: 260px; }
+    .form-group input[type="text"]     { min-width: 300px; }
+
+    .btn {
+      padding: 0.55rem 1.25rem;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      font-family: system-ui, sans-serif;
+      border: none;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .btn:hover { opacity: 0.88; }
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--heritage);
+      color: var(--white);
+    }
+
+    .btn-secondary {
+      background: var(--gray-200);
+      color: var(--gray-700);
+    }
+
+    .btn-teal {
+      background: var(--teal);
+      color: var(--white);
+    }
+
+    .btn-gold {
+      background: var(--gold);
+      color: var(--gray-900);
+    }
+
+    .btn-sm {
+      padding: 0.35rem 0.85rem;
+      font-size: 0.8rem;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-top: 1rem;
+    }
+
+    .status-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--gray-400);
+      flex-shrink: 0;
+      transition: background 0.3s;
+    }
+
+    .status-dot.green { background: #22c55e; }
+    .status-dot.red   { background: var(--red); }
+    .status-dot.gray  { background: var(--gray-400); }
+
+    .status-text {
+      font-size: 0.83rem;
+      color: var(--gray-700);
+    }
+
+    .privacy-note {
+      margin-top: 0.85rem;
+      font-size: 0.78rem;
+      color: var(--gray-400);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.4rem;
+    }
+
+    .privacy-note::before {
+      content: "🔒";
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Toggle Switch ── */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem 0;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .toggle-row:last-child { border-bottom: none; }
+
+    .toggle-info { flex: 1; }
+
+    .toggle-info strong {
+      display: block;
+      font-size: 0.88rem;
+      color: var(--gray-900);
+      margin-bottom: 0.15rem;
+    }
+
+    .toggle-info span {
+      font-size: 0.78rem;
+      color: var(--gray-400);
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--gray-200);
+      border-radius: 24px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 3px; top: 3px;
+      border-radius: 50%;
+      background: var(--white);
+      transition: transform 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--teal);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+
+    /* ── Playground (secD) ── */
+    .upload-zone {
+      border: 2.5px dashed var(--spirit);
+      border-radius: 10px;
+      background: var(--white);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      position: relative;
+    }
+
+    .upload-zone:hover, .upload-zone.drag-over {
+      background: #eef5fb;
+      border-color: var(--heritage);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.5rem;
+      display: block;
+      color: var(--spirit);
+    }
+
+    .upload-zone p {
+      font-size: 0.88rem;
+      color: var(--gray-700);
+      margin-bottom: 0.3rem;
+    }
+
+    .upload-zone small {
+      font-size: 0.75rem;
+      color: var(--gray-400);
+    }
+
+    .upload-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .file-status {
+      font-size: 0.83rem;
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    .ask-box-wrap { margin-top: 1.5rem; }
+
+    .ask-box-wrap label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-700);
+      margin-bottom: 0.4rem;
+    }
+
+    #ask-textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 0.75rem 1rem;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-family: system-ui, sans-serif;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.15s;
+      line-height: 1.5;
+    }
+
+    #ask-textarea:focus { border-color: var(--spirit); }
+
+    .ask-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 0.75rem;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .ablation-panel {
+      background: var(--white);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-top: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    .ablation-panel h4 {
+      font-size: 0.88rem;
+      color: var(--heritage);
+      margin-bottom: 0.75rem;
+      font-family: Georgia, serif;
+    }
+
+    /* ── Pipeline View ── */
+    .pipeline-view {
+      margin-top: 1.5rem;
+    }
+
+    .pipeline-view h4 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--heritage);
+      margin-bottom: 0.75rem;
+      font-family: Georgia, serif;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-size: 0.78rem;
+    }
+
+    .pipeline-stage {
+      background: var(--white);
+      border-radius: 8px;
+      margin-bottom: 0.75rem;
+      overflow: hidden;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+      border-left: 3px solid var(--gray-200);
+    }
+
+    .pipeline-stage.active { border-left-color: var(--teal); }
+
+    .ps-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .ps-header:hover { background: var(--gray-100); }
+
+    .ps-title {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--heritage);
+    }
+
+    .ps-icon {
+      font-size: 1rem;
+    }
+
+    .ps-toggle {
+      font-size: 0.75rem;
+      color: var(--gray-400);
+      transition: transform 0.2s;
+    }
+
+    .ps-toggle.open { transform: rotate(180deg); }
+
+    .ps-body {
+      padding: 0 1rem 0.75rem;
+      font-size: 0.83rem;
+      color: var(--gray-700);
+      border-top: 1px solid var(--gray-200);
+      display: none;
+    }
+
+    .ps-body.open { display: block; padding-top: 0.75rem; }
+
+    /* ── Source Panel ── */
+    #source-panel {
+      margin-top: 1.5rem;
+      display: none;
+    }
+
+    #source-panel h4 {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gray-700);
+      margin-bottom: 0.75rem;
+    }
+
+    .source-item {
+      background: var(--white);
+      border-radius: 6px;
+      padding: 0.85rem 1rem;
+      margin-bottom: 0.5rem;
+      border-left: 3px solid var(--spirit);
+      font-size: 0.83rem;
+      color: var(--gray-700);
+    }
+
+    .source-item .source-id {
+      font-weight: 700;
+      color: var(--heritage);
+      font-size: 0.78rem;
+      margin-bottom: 0.3rem;
+    }
+
+    /* ── Citation / Grounding ── */
+    .citation {
+      display: inline;
+      background: var(--spirit);
+      color: var(--white);
+      font-size: 0.75rem;
+      padding: 0.1em 0.4em;
+      border-radius: 3px;
+      cursor: pointer;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+
+    .citation:hover { background: var(--heritage); text-decoration: underline; }
+
+    .blocked {
+      background: #fff7ed;
+      border: 1.5px solid #f97316;
+      color: #9a3412;
+      border-radius: 4px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.83rem;
+    }
+
+    .grounded {
+      background: #f0fdf4;
+      border: 1.5px solid var(--teal);
+      color: #14532d;
+      border-radius: 4px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.83rem;
+    }
+
+    /* ── Chart Section (secE) ── */
+    .chart-wrap {
+      background: var(--white);
+      border-radius: 10px;
+      padding: 1.5rem;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-top: 1.5rem;
+    }
+
+    .chart-note {
+      font-size: 0.76rem;
+      color: var(--gray-400);
+      margin-top: 1rem;
+      font-style: italic;
+    }
+
+    /* ── Takeaways (secF) ── */
+    .takeaways-list {
+      list-style: none;
+      margin-top: 1.5rem;
+      display: grid;
+      gap: 1rem;
+    }
+
+    .takeaways-list li {
+      background: var(--white);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.85rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .takeaway-num {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--heritage);
+      color: var(--white);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      margin-top: 0.05rem;
+    }
+
+    .takeaways-list li p {
+      font-size: 0.9rem;
+      color: var(--gray-700);
+      line-height: 1.55;
+    }
+
+    .takeaways-list li strong { color: var(--heritage); }
+
+    /* ── Glossary (secG) ── */
+    .glossary-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+      margin-top: 1.5rem;
+      background: var(--white);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    .gloss-item {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      gap: 0;
+      border-bottom: 1px solid var(--gray-200);
+    }
+
+    .gloss-item:last-child { border-bottom: none; }
+
+    .gloss-term {
+      padding: 0.85rem 1.25rem;
+      background: var(--gray-100);
+      font-weight: 700;
+      font-size: 0.85rem;
+      color: var(--heritage);
+      border-right: 1px solid var(--gray-200);
+      display: flex;
+      align-items: flex-start;
+      padding-top: 1rem;
+    }
+
+    .gloss-def {
+      padding: 0.85rem 1.25rem;
+      font-size: 0.85rem;
+      color: var(--gray-700);
+      line-height: 1.55;
+    }
+
+    /* ── Optional / Advanced Section (secH) ── */
+    .optional-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--gray-100);
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 0.75rem 1.25rem;
+      margin-bottom: 2rem;
+      color: var(--gray-700);
+      font-size: 0.88rem;
+    }
+
+    .optional-banner .ob-label {
+      background: var(--gold);
+      color: var(--gray-900);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      padding: 0.2em 0.6em;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+
+    .advanced-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.75rem;
+    }
+
+    .advanced-block {
+      background: var(--white);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.07);
+    }
+
+    .advanced-block-header {
+      padding: 0.9rem 1.25rem;
+      background: linear-gradient(135deg, var(--heritage) 0%, #003d9e 100%);
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .advanced-block-header h4 {
+      font-size: 0.95rem;
+      font-family: Georgia, serif;
+      color: var(--white);
+    }
+
+    .advanced-num {
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      color: var(--white);
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .advanced-block-body {
+      padding: 1.25rem;
+    }
+
+    .advanced-block-body p {
+      font-size: 0.88rem;
+      color: var(--gray-700);
+      margin-bottom: 1rem;
+      line-height: 1.55;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 720px) {
+      .contrast-cards { grid-template-columns: 1fr; }
+      .step-strip { flex-direction: column; }
+      .step-item { border-radius: 8px; border-top: none; border-left: 3px solid var(--spirit); }
+      .step-item:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -12px; transform: translateX(-50%); }
+      .wb-row { grid-template-columns: 1fr; }
+      .gloss-item { grid-template-columns: 1fr; }
+      .gloss-term { border-right: none; border-bottom: 1px solid var(--gray-200); }
+      #sticky-nav .nav-brand { display: none; }
+      section { padding: 2.5rem 1rem; }
+      .form-group input[type="password"],
+      .form-group input[type="text"] { min-width: 200px; }
+    }
+
+    @media (max-width: 480px) {
+      .api-key-form { flex-direction: column; }
+      .form-group input[type="password"],
+      .form-group input[type="text"] { min-width: 100%; width: 100%; }
+    }
+
+    /* ── Utility ── */
+    .mt-1  { margin-top: 0.5rem; }
+    .mt-2  { margin-top: 1rem; }
+    .mt-3  { margin-top: 1.5rem; }
+    .mb-1  { margin-bottom: 0.5rem; }
+    .mb-2  { margin-bottom: 1rem; }
+    .text-sm { font-size: 0.83rem; }
+    .text-xs { font-size: 0.75rem; }
+    .text-muted { color: var(--gray-400); }
+    .fw-bold { font-weight: 700; }
+    .flex { display: flex; }
+    .items-center { align-items: center; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-3 { gap: 0.75rem; }
+  </style>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════
+       STICKY NAV
+  ════════════════════════════════════════════ -->
+  <nav id="sticky-nav" aria-label="Page sections">
+    <span class="nav-brand">RAG × 4</span>
+    <a href="#sec0">Connect</a>
+    <a href="#secA">Hero</a>
+    <a href="#secB">Steps</a>
+    <a href="#secC">Innovations</a>
+    <a href="#secD">Playground</a>
+    <a href="#secE">Chart</a>
+    <a href="#secF">Takeaways</a>
+    <a href="#secG">Glossary</a>
+    <a href="#secH">Advanced</a>
+  </nav>
+
+  <!-- Loading banner -->
+  <div id="embed-banner" role="status" aria-live="polite">
+    ⏳ Semantic model loading&hellip;
+  </div>
+
+  <!-- Error banner -->
+  <div id="api-error" role="alert" aria-live="assertive"></div>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC 0 — API KEY INPUT
+  ════════════════════════════════════════════ -->
+  <div id="sec0" style="background: var(--white); border-bottom: 2px solid var(--spirit);">
+    <section>
+      <p class="section-label">Configuration</p>
+      <h2 class="section-title">Connect to Claude API</h2>
+      <p class="section-subtitle">
+        Enter your Anthropic API key to enable the live Playground. The key is stored
+        only in <code>sessionStorage</code> — it is never transmitted anywhere except
+        directly to the Anthropic API from your browser.
+      </p>
+
+      <div class="api-key-form">
+        <div class="form-group">
+          <label for="api-key-input">API Key</label>
+          <input
+            type="password"
+            id="api-key-input"
+            placeholder="sk-ant-api03-…"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <div class="form-group">
+          <label for="model-input">Model</label>
+          <input
+            type="text"
+            id="model-input"
+            value="claude-haiku-4-5-20251001"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <button class="btn btn-primary" id="save-key-btn">Save</button>
+        <button class="btn btn-secondary" id="clear-key-btn">Clear</button>
+      </div>
+
+      <div class="status-row">
+        <span class="status-dot gray" id="api-status-dot"></span>
+        <span class="status-text" id="api-status-text">No key saved</span>
+      </div>
+
+      <p class="privacy-note">
+        Your key stays in your browser's sessionStorage and is sent only to
+        <strong>api.anthropic.com</strong> via your own requests. Refresh to clear it.
+      </p>
+    </section>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC A — HERO
+  ════════════════════════════════════════════ -->
+  <section id="secA">
+    <p class="section-label">What is RAG?</p>
+    <h1 class="section-title" style="font-size: 2.2rem; line-height: 1.2;">
+      RAG &mdash; The 4 Innovations<br>That Made It Work
+    </h1>
+    <p class="section-subtitle">
+      Retrieval-Augmented Generation rewires how language models answer questions:
+      instead of relying on memorized training data, the model reads the answer from
+      <em>your</em> document — live, cited, and verifiable.
+      Four engineering breakthroughs turned a promising idea into a production-grade system.
+    </p>
+
+    <div class="contrast-cards">
+      <div class="card-bad">
+        <h3>Answers from memory ✗</h3>
+        <p>
+          A plain LLM draws on statistical patterns frozen at training time.
+          It may confabulate rules that don't exist in your policy, cite the wrong
+          regulation, or hallucinate a figure with full confidence.
+          There is no way to verify the source because there is no source.
+        </p>
+        <div class="example-box">
+          "The maximum DTI for a jumbo mortgage is 43%." — confident,
+          plausible, <strong>wrong</strong> for this institution's policy.
+        </div>
+      </div>
+      <div class="card-good">
+        <h3>Answers from the document ✓</h3>
+        <p>
+          A RAG system retrieves the exact policy chunk that contains the answer,
+          feeds it to the model as evidence, and requires the model to cite it.
+          Every claim is traceable to a specific passage — and if the passage doesn't
+          exist, the model is instructed to say so.
+        </p>
+        <div class="example-box">
+          "The maximum DTI for a jumbo mortgage is <strong>38%</strong>
+          <span class="citation">[CRED-02]</span>" — grounded, cited, verifiable.
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC B — FOUR-STEP STRIP
+  ════════════════════════════════════════════ -->
+  <section id="secB">
+    <p class="section-label">Pipeline Overview</p>
+    <h2 class="section-title">How a RAG Query Flows</h2>
+    <p class="section-subtitle">
+      Four stages, each with a distinct job. Together they turn a plain question
+      into a grounded, cited answer in under three seconds.
+    </p>
+
+    <div class="step-strip">
+      <div class="step-item">
+        <div class="step-num">1</div>
+        <div class="step-label">Read question</div>
+        <div class="step-desc">Parse and optionally rewrite the user query for better retrieval</div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">2</div>
+        <div class="step-label">Search policy</div>
+        <div class="step-desc">Hybrid semantic + keyword search over pre-indexed document chunks</div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">3</div>
+        <div class="step-label">Find rule</div>
+        <div class="step-desc">Reranker scores candidates; top-k chunks assembled into context window</div>
+      </div>
+      <div class="step-item">
+        <div class="step-num">4</div>
+        <div class="step-label">Answer + cite</div>
+        <div class="step-desc">LLM generates grounded answer; citation verifier validates every tag</div>
+      </div>
+    </div>
+
+    <div class="worked-example">
+      <div class="we-label">Worked Example — Mortgage Policy Query</div>
+      <div class="we-flow">
+        <span class="we-q">"What's the max DTI for a jumbo mortgage?"</span>
+        <span class="we-arrow">→</span>
+        <span class="we-step">reads question</span>
+        <span class="we-arrow">→</span>
+        <span class="we-step">searches policy</span>
+        <span class="we-arrow">→</span>
+        <span class="we-step">finds CRED-02</span>
+        <span class="we-arrow">→</span>
+        <span class="we-answer">38% <span style="opacity:0.8; font-size:0.8em;">[CRED-02]</span></span>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC C — FOUR INNOVATION BLOCKS
+  ════════════════════════════════════════════ -->
+  <section id="secC">
+    <p class="section-label">The Four Innovations</p>
+    <h2 class="section-title">What Made RAG Actually Work</h2>
+    <p class="section-subtitle">
+      Naive RAG — embed, retrieve, generate — fails in production.
+      Each innovation below fixes a specific failure mode with measurable impact.
+    </p>
+
+    <div class="innovation-grid">
+
+      <!-- ── Innovation 1: Contextual Retrieval ── -->
+      <div class="innovation-block" id="block-c1">
+        <div class="innovation-header">
+          <div class="innovation-num">1</div>
+          <h3>Contextual Retrieval — Situating Every Chunk</h3>
+        </div>
+        <div class="innovation-body">
+          <div class="wb-row">
+            <div class="wb-card breaks">
+              <div class="wb-card-label">What Breaks</div>
+              <p>
+                A chunk sliced out of a long policy reads like: <em>"The limit is $2 million
+                with a 38% maximum ratio."</em> Without context it is meaningless — what limit?
+                Which ratio? Retrieval fails because the chunk's embedding captures the wrong
+                concepts.
+              </p>
+            </div>
+            <div class="wb-card fix">
+              <div class="wb-card-label">The Fix</div>
+              <p>
+                Prepend a one-sentence situating note generated by Claude before indexing:
+                <em>"This passage is from the Jumbo Mortgage Credit Policy §4.2 and states
+                the maximum loan amount and DTI threshold."</em>
+                Now the embedding carries full context.
+              </p>
+            </div>
+          </div>
+          <div class="result-row">
+            <span class="chip chip-teal">Anthropic 2024</span>
+            <span class="chip chip-gold">−35% retrieval errors</span>
+            <span class="text-xs text-muted">vs. naive chunk retrieval</span>
+          </div>
+          <div class="mini-demo" id="demo-c1">
+            <div class="mini-demo-label">Live Demo — Contextual Note Generation</div>
+            <p style="font-size:0.82rem; color:var(--gray-400); margin-top:0.25rem;">
+              Load a document in the Playground and run a query to see context notes
+              prepended to each chunk in real time.
+            </p>
+          </div>
+          <div class="code-card" data-filename="chunking_context.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">chunking_context.py</span>
+              <button class="copy-btn" data-target="code-c1">Copy</button>
+            </div>
+            <pre><code id="code-c1"># chunking_context.py — Innovation 1: Contextual Retrieval
+# Anthropic 2024: prepend a one-line situating note to each chunk
+# so it can never be read out of context (reduces retrieval errors ~35%).
+
+import anthropic, hashlib, re, json
+from typing import Optional
+
+client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY from env
+
+def split_into_chunks(text: str, target_tokens: int = 400,
+                      overlap: float = 0.15) -> list[dict]:
+    """Sentence-aware chunker with overlap. Returns stable C-xx IDs."""
+    # Approximate: 1 token ≈ 4 chars
+    target_chars = target_tokens * 4
+    overlap_chars = int(target_chars * overlap)
+    sentences = re.split(r'(?&lt;=[.!?])\s+', text.strip())
+    chunks, buf, buf_len, idx = [], [], 0, 1
+    for sent in sentences:
+        buf.append(sent); buf_len += len(sent)
+        if buf_len >= target_chars:
+            chunk_text = " ".join(buf)
+            chunks.append({"id": f"C-{idx:02d}", "text": chunk_text})
+            idx += 1
+            # Keep last overlap_chars worth of sentences for next chunk
+            while buf and buf_len - len(buf[0]) > overlap_chars:
+                buf_len -= len(buf.pop(0))
+    if buf:
+        chunks.append({"id": f"C-{idx:02d}", "text": " ".join(buf)})
+    return chunks
+
+def generate_context_notes(chunks: list[dict],
+                           doc_summary: str = "") -> list[dict]:
+    """
+    BATCHED: one Claude call for all chunks → [{"i": 0, "note": "..."}]
+    Prepend the note to the index text; keep raw chunk for display.
+    Much cheaper than one call per chunk.
+    """
+    prompt = f"""You are indexing a policy document.
+Document summary: {doc_summary or "a bank policy manual"}
+
+For each chunk below, write ONE short sentence (≤20 words) that
+situates it in the document — what section it belongs to and
+what rule or concept it contains.
+
+Return ONLY valid JSON: [{{"i": 0, "note": "..."}}, ...]
+
+Chunks:
+{json.dumps([{"i": i, "text": c["text"][:400]} for i, c in enumerate(chunks)])}
+"""
+    resp = client.messages.create(
+        model="claude-haiku-4-5-20251001",
+        max_tokens=1024,
+        messages=[{"role": "user", "content": prompt}]
+    )
+    notes = json.loads(resp.content[0].text)
+    for entry in notes:
+        c = chunks[entry["i"]]
+        c["note"] = entry["note"]
+        # Index text = note + raw text (what gets embedded and BM25-indexed)
+        c["index_text"] = entry["note"] + "\n" + c["text"]
+    return chunks
+
+# requirements.txt:
+# anthropic&gt;=0.27  sentence-transformers  rank-bm25  numpy  pypdf  python-docx</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Innovation 2: Hybrid Search ── -->
+      <div class="innovation-block" id="block-c2">
+        <div class="innovation-header">
+          <div class="innovation-num">2</div>
+          <h3>Hybrid Search — Semantic + BM25 + RRF</h3>
+        </div>
+        <div class="innovation-body">
+          <div class="wb-row">
+            <div class="wb-card breaks">
+              <div class="wb-card-label">What Breaks</div>
+              <p>
+                Pure semantic (embedding) search misses exact codes like
+                <code>1099-INT</code>, <code>CTR</code>, or <code>CRED-02</code>.
+                Embeddings generalise over meaning but compress away literal tokens.
+                A query for "1099-INT threshold" may return paraphrases that omit
+                the specific form number entirely.
+              </p>
+            </div>
+            <div class="wb-card fix">
+              <div class="wb-card-label">The Fix</div>
+              <p>
+                Run <strong>semantic search</strong> (dense vectors) and
+                <strong>BM25 keyword search</strong> in parallel, then merge the two
+                ranked lists with <strong>Reciprocal Rank Fusion</strong>. Chunks that
+                score well on both methods float to the top; chunks strong in only
+                one are still surfaced.
+              </p>
+            </div>
+          </div>
+          <div class="result-row">
+            <span class="chip chip-teal">Cormack et al. 2009 / BEIR 2022</span>
+            <span class="chip chip-gold">−49% cumulative errors</span>
+            <span class="text-xs text-muted">vs. semantic-only retrieval</span>
+          </div>
+          <div class="mini-demo" id="demo-c2">
+            <div class="mini-demo-label">Live Demo — Hybrid Search Scores</div>
+            <p style="font-size:0.82rem; color:var(--gray-400); margin-top:0.25rem;">
+              Enable <strong>Hybrid Search</strong> toggle in the Playground, then query
+              an exact code (e.g. "1099-INT"). The pipeline view will show separate
+              semantic and BM25 ranked lists before RRF fusion.
+            </p>
+          </div>
+          <div class="code-card" data-filename="hybrid_search.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">hybrid_search.py</span>
+              <button class="copy-btn" data-target="code-c2">Copy</button>
+            </div>
+            <pre><code id="code-c2"># hybrid_search.py — Innovation 2: Hybrid Search
+# Semantic search misses exact codes like "1099-INT".
+# BM25 misses paraphrases. Merge both with Reciprocal Rank Fusion → ~49% fewer errors.
+
+import numpy as np
+from sentence_transformers import SentenceTransformer
+from rank_bm25 import BM25Okapi
+
+embed_model = SentenceTransformer("all-MiniLM-L6-v2")  # cached after first call
+
+def semantic_search(query: str, chunks: list[dict], k: int = 20) -> list[dict]:
+    """Dense retrieval: embed query + index_texts, cosine similarity."""
+    texts = [c.get("index_text", c["text"]) for c in chunks]
+    vecs = embed_model.encode(texts + [query], normalize_embeddings=True)
+    doc_vecs, q_vec = vecs[:-1], vecs[-1]
+    scores = (doc_vecs @ q_vec).tolist()  # cosine via dot product (normalized)
+    ranked = sorted(enumerate(scores), key=lambda x: -x[1])[:k]
+    return [{"chunk": chunks[i], "score": s, "rank": r+1}
+            for r, (i, s) in enumerate(ranked)]
+
+def bm25_search(query: str, chunks: list[dict], k: int = 20) -> list[dict]:
+    """Sparse retrieval: BM25Okapi over tokenized index texts."""
+    tokenized = [c.get("index_text", c["text"]).lower().split()
+                 for c in chunks]
+    bm25 = BM25Okapi(tokenized)
+    scores = bm25.get_scores(query.lower().split())
+    ranked = sorted(enumerate(scores), key=lambda x: -x[1])[:k]
+    return [{"chunk": chunks[i], "score": s, "rank": r+1}
+            for r, (i, s) in enumerate(ranked)]
+
+def reciprocal_rank_fusion(*ranked_lists, k: int = 60) -> list[dict]:
+    """
+    RRF: score = Σ 1/(k + rank)  for each list a chunk appears in.
+    k=60 is the standard constant from Cormack et al. 2009.
+    """
+    scores: dict[str, float] = {}
+    id_to_chunk: dict[str, dict] = {}
+    for lst in ranked_lists:
+        for item in lst:
+            cid = item["chunk"]["id"]
+            scores[cid] = scores.get(cid, 0) + 1 / (k + item["rank"])
+            id_to_chunk[cid] = item["chunk"]
+    fused = sorted(scores.items(), key=lambda x: -x[1])
+    return [{"chunk": id_to_chunk[cid], "score": s, "rank": r+1}
+            for r, (cid, s) in enumerate(fused)]
+
+def hybrid_search(query: str, chunks: list[dict], k: int = 20) -> dict:
+    sem = semantic_search(query, chunks, k)
+    kw  = bm25_search(query, chunks, k)
+    fused = reciprocal_rank_fusion(sem, kw)
+    return {"semantic": sem[:k], "bm25": kw[:k], "fused": fused[:k]}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Innovation 3: Reranking ── -->
+      <div class="innovation-block" id="block-c3">
+        <div class="innovation-header">
+          <div class="innovation-num">3</div>
+          <h3>Reranking — Beating "Lost in the Middle"</h3>
+        </div>
+        <div class="innovation-body">
+          <div class="wb-row">
+            <div class="wb-card breaks">
+              <div class="wb-card-label">What Breaks</div>
+              <p>
+                LLMs have a well-documented <strong>U-curve attention bias</strong>: they
+                attend most strongly to information at position 1 and the final position
+                of their context window, and largely ignore the middle.
+                Naive retrieval may put the best chunk at position 4 of 5 — right in the
+                dead zone (Liu et al., TACL 2024).
+              </p>
+            </div>
+            <div class="wb-card fix">
+              <div class="wb-card-label">The Fix</div>
+              <p>
+                A <strong>cross-encoder reranker</strong> jointly scores the query and
+                each candidate passage for <em>direct relevance</em> — not just
+                topical similarity. The single best chunk is promoted to position 1,
+                guaranteeing it sits in the LLM's peak attention window.
+              </p>
+            </div>
+          </div>
+          <div class="result-row">
+            <span class="chip chip-teal">Liu et al., TACL 2024</span>
+            <span class="chip chip-gold">−67% cumulative errors</span>
+            <span class="text-xs text-muted">vs. naive RAG (all innovations stacked)</span>
+          </div>
+          <div class="mini-demo" id="demo-c3">
+            <div class="mini-demo-label">Live Demo — Reranker Score Comparison</div>
+            <p style="font-size:0.82rem; color:var(--gray-400); margin-top:0.25rem;">
+              Toggle <strong>Reranking</strong> on/off in the Playground and compare the
+              <em>Retrieve</em> vs <em>Rerank</em> pipeline stages to see chunk ordering
+              change. Watch which source appears first in the source panel.
+            </p>
+          </div>
+          <div class="code-card" data-filename="rerank.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">rerank.py</span>
+              <button class="copy-btn" data-target="code-c3">Copy</button>
+            </div>
+            <pre><code id="code-c3"># rerank.py — Innovation 3: Reranking
+# Liu et al., "Lost in the Middle," TACL 2024:
+# LLMs attend best to position 1 and last position (U-curve).
+# A reranker puts the single best chunk at position 1 → ~67% fewer errors cumulative.
+
+import json, anthropic
+from sentence_transformers import CrossEncoder  # Option A
+
+# ── Option A: local cross-encoder (no API cost, ~200 MB download) ──────────
+cross_encoder = CrossEncoder("cross-encoder/ms-marco-MiniLM-L-6-v2")
+
+def rerank_cross_encoder(query: str, candidates: list[dict],
+                         top_n: int = 5) -> list[dict]:
+    pairs = [(query, c["chunk"]["text"]) for c in candidates]
+    scores = cross_encoder.predict(pairs)
+    ranked = sorted(zip(scores, candidates), key=lambda x: -x[0])
+    return [{"chunk": c["chunk"], "score": float(s), "rank": r+1}
+            for r, (s, c) in enumerate(ranked[:top_n])]
+
+# ── Option B: LLM reranker via Claude (what the web app uses) ──────────────
+client = anthropic.Anthropic()
+
+def rerank_llm(query: str, candidates: list[dict],
+               top_n: int = 5) -> list[dict]:
+    """
+    Ask Claude to score each candidate 0-10 for direct relevance.
+    One call, JSON response → sort desc → top_n to generation.
+    """
+    items = [{"i": i, "text": c["chunk"]["text"][:600]}
+             for i, c in enumerate(candidates)]
+    prompt = f"""Score each passage 0-10 for how directly it answers: "{query}"
+0 = irrelevant, 10 = directly and completely answers the question.
+Return ONLY JSON: [{{"i": 0, "score": 7}}, ...]
+
+Passages:
+{json.dumps(items)}"""
+    resp = client.messages.create(
+        model="claude-haiku-4-5-20251001", max_tokens=512,
+        messages=[{"role": "user", "content": prompt}]
+    )
+    scored = json.loads(resp.content[0].text)
+    ranked = sorted(scored, key=lambda x: -x["score"])
+    return [{"chunk": candidates[entry["i"]]["chunk"],
+             "score": entry["score"], "rank": r+1}
+            for r, entry in enumerate(ranked[:top_n])]</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Innovation 4: Grounding + Citations ── -->
+      <div class="innovation-block" id="block-c4">
+        <div class="innovation-header">
+          <div class="innovation-num">4</div>
+          <h3>Grounding Contract + Citation Verification</h3>
+        </div>
+        <div class="innovation-body">
+          <div class="wb-row">
+            <div class="wb-card breaks">
+              <div class="wb-card-label">What Breaks</div>
+              <p>
+                Even with good retrieval, a model under insufficient instruction will blend
+                retrieved facts with memorised knowledge, invent plausible-sounding chunk
+                IDs that were never in the retrieved set, or omit citations entirely.
+                <strong>Hallucinated citations</strong> are the hardest failure mode to
+                detect — they look correct.
+              </p>
+            </div>
+            <div class="wb-card fix">
+              <div class="wb-card-label">The Fix</div>
+              <p>
+                A <strong>grounding contract</strong> in the system prompt establishes
+                three hard rules: (1) answer only from retrieved chunks, (2) cite every
+                factual claim, (3) refuse if the answer is absent. A post-generation
+                <strong>citation verifier</strong> blocks any response citing IDs not
+                in the retrieved set.
+              </p>
+            </div>
+          </div>
+          <div class="result-row">
+            <span class="chip chip-teal">Grounding Contract</span>
+            <span class="chip chip-gold">Zero hallucinated citations</span>
+            <span class="text-xs text-muted">with automated verifier</span>
+          </div>
+          <div class="mini-demo" id="demo-c4">
+            <div class="mini-demo-label">Live Demo — Citation Verification</div>
+            <p style="font-size:0.82rem; color:var(--gray-400); margin-top:0.25rem;">
+              Enable <strong>Grounding</strong> in the Playground. Ask a question whose
+              answer is <em>not</em> in the uploaded document to see the system refuse
+              gracefully instead of hallucinating. Each citation tag in valid answers
+              is highlighted and links to its source chunk.
+            </p>
+          </div>
+          <div class="code-card" data-filename="grounding.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">grounding.py</span>
+              <button class="copy-btn" data-target="code-c4">Copy</button>
+            </div>
+            <pre><code id="code-c4"># grounding.py — Innovation 4: Grounding + Citations
+# Three rules enforced in the system prompt + automatic citation verification.
+# Any citation tag not in the retrieved set is blocked before the user sees it.
+
+import re, json, anthropic
+
+client = anthropic.Anthropic()
+
+GROUNDING_CONTRACT = """You are a policy assistant with access to the retrieved chunks below.
+
+RULES — follow all three without exception:
+1. Answer ONLY using information present in the provided chunks.
+2. Cite every factual claim with a tag in square brackets matching a chunk ID,
+   for example [C-07]. Every claim needs a citation.
+3. If the answer is not present in the chunks, reply with EXACTLY:
+   "I don't have that in the provided document."
+   Do not guess, infer, or draw on outside knowledge.
+
+Retrieved chunks:
+{chunks}"""
+
+def build_context(chunks: list[dict]) -> str:
+    return "\n\n".join(
+        f"[{c['id']}]\n{c['text']}" for c in chunks
+    )
+
+def verify_citations(answer: str, chunk_ids: set[str]) -> dict:
+    """
+    Extract every [C-xx] tag from the answer.
+    If any tag is not in chunk_ids, the answer is BLOCKED.
+    Returns {"ok": bool, "found": [...], "invalid": [...]}
+    """
+    found = re.findall(r'\[C-\d+\]', answer)
+    found_ids = {t.strip("[]") for t in found}
+    invalid = found_ids - chunk_ids
+    return {"ok": len(invalid) == 0, "found": list(found_ids),
+            "invalid": list(invalid)}
+
+def grounded_answer(query: str, chunks: list[dict],
+                    max_retries: int = 1) -> dict:
+    chunk_ids = {c["id"] for c in chunks}
+    system = GROUNDING_CONTRACT.format(chunks=build_context(chunks))
+    for attempt in range(max_retries + 1):
+        resp = client.messages.create(
+            model="claude-haiku-4-5-20251001", max_tokens=1024,
+            system=system,
+            messages=[{"role": "user", "content": query}]
+        )
+        answer = resp.content[0].text
+        verification = verify_citations(answer, chunk_ids)
+        if verification["ok"]:
+            return {"answer": answer, "verified": True,
+                    "citations": verification["found"]}
+        # Blocked — retry with stricter instruction
+        if attempt &lt; max_retries:
+            query = (query + "\n\nPREVIOUS ANSWER WAS BLOCKED because it "
+                     f"cited {verification['invalid']} which are not in the "
+                     "retrieved chunks. Only cite IDs from the list above.")
+    return {"answer": "I don't have that in the provided document.",
+            "verified": False, "blocked_citations": verification["invalid"]}</code></pre>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /innovation-grid -->
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC D — PLAYGROUND
+  ════════════════════════════════════════════ -->
+  <section id="secD">
+    <p class="section-label">Interactive Playground</p>
+    <h2 class="section-title">Try It Live</h2>
+    <p class="section-subtitle">
+      Upload a PDF, text, or Word document (or load the sample policy), then ask
+      any question. Toggle the four innovations on/off to see how each one
+      changes retrieval quality and answer grounding.
+    </p>
+
+    <!-- Upload Zone -->
+    <div class="upload-zone" id="upload-zone">
+      <input type="file" id="file-input" accept=".pdf,.txt,.md,.docx" />
+      <span class="upload-icon">📄</span>
+      <p><strong>Drop a file here</strong> or click to browse</p>
+      <small>Supports .pdf, .txt, .md, .docx — processed locally in your browser</small>
+    </div>
+
+    <div class="upload-actions">
+      <button class="btn btn-secondary btn-sm" id="load-sample-btn">Load sample policy</button>
+      <span class="file-status" id="file-status"></span>
+    </div>
+
+    <!-- Ask Box -->
+    <div class="ask-box-wrap">
+      <label for="ask-textarea">Ask a question about your document</label>
+      <textarea
+        id="ask-textarea"
+        placeholder="e.g. What is the maximum DTI for a jumbo mortgage? What are the SAR filing requirements?"
+      ></textarea>
+      <div class="ask-controls">
+        <span class="text-xs text-muted" id="chunk-count-label"></span>
+        <button class="btn btn-primary" id="ask-btn">Ask →</button>
+      </div>
+    </div>
+
+    <!-- Ablation Toggles -->
+    <div class="ablation-panel">
+      <h4>Ablation Controls — Toggle Each Innovation</h4>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <strong>Innovation 1 — Contextual Retrieval</strong>
+          <span>Prepend a situating note to each chunk before indexing</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="tog-ctx" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <strong>Innovation 2 — Hybrid Search (BM25 + Semantic + RRF)</strong>
+          <span>Merge keyword and semantic ranked lists before reranking</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="tog-hybrid" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <strong>Innovation 3 — Reranking</strong>
+          <span>LLM cross-encoder scores candidates for direct relevance</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="tog-rerank" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-info">
+          <strong>Innovation 4 — Grounding Contract + Citation Verifier</strong>
+          <span>Enforce cite-or-refuse rule and block hallucinated citations</span>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="tog-ground" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Pipeline View -->
+    <div class="pipeline-view">
+      <h4>Pipeline Trace</h4>
+
+      <div class="pipeline-stage" id="pv-chunk">
+        <div class="ps-header" onclick="togglePipelineStage('pv-chunk')">
+          <div class="ps-title">
+            <span class="ps-icon">✂️</span>
+            <span>Stage 1 — Chunking &amp; Contextual Notes</span>
+          </div>
+          <span class="ps-toggle" id="pv-chunk-arrow">▼</span>
+        </div>
+        <div class="ps-body" id="pv-chunk-body">
+          <p class="text-muted text-sm">Run a query to see chunking output here.</p>
+        </div>
+      </div>
+
+      <div class="pipeline-stage" id="pv-retrieve">
+        <div class="ps-header" onclick="togglePipelineStage('pv-retrieve')">
+          <div class="ps-title">
+            <span class="ps-icon">🔍</span>
+            <span>Stage 2 — Hybrid Retrieval (Semantic + BM25 + RRF)</span>
+          </div>
+          <span class="ps-toggle" id="pv-retrieve-arrow">▼</span>
+        </div>
+        <div class="ps-body" id="pv-retrieve-body">
+          <p class="text-muted text-sm">Run a query to see retrieval scores here.</p>
+        </div>
+      </div>
+
+      <div class="pipeline-stage" id="pv-rerank">
+        <div class="ps-header" onclick="togglePipelineStage('pv-rerank')">
+          <div class="ps-title">
+            <span class="ps-icon">📊</span>
+            <span>Stage 3 — Reranking</span>
+          </div>
+          <span class="ps-toggle" id="pv-rerank-arrow">▼</span>
+        </div>
+        <div class="ps-body" id="pv-rerank-body">
+          <p class="text-muted text-sm">Run a query to see reranker scores here.</p>
+        </div>
+      </div>
+
+      <div class="pipeline-stage" id="pv-generate">
+        <div class="ps-header" onclick="togglePipelineStage('pv-generate')">
+          <div class="ps-title">
+            <span class="ps-icon">💬</span>
+            <span>Stage 4 — Generation + Citation Verification</span>
+          </div>
+          <span class="ps-toggle" id="pv-generate-arrow">▼</span>
+        </div>
+        <div class="ps-body" id="pv-generate-body">
+          <p class="text-muted text-sm">Run a query to see the generated answer here.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Source Panel -->
+    <div id="source-panel">
+      <h4>Retrieved Sources</h4>
+      <div id="source-panel-inner"></div>
+    </div>
+
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC E — STACKING CHART
+  ════════════════════════════════════════════ -->
+  <section id="secE">
+    <p class="section-label">Benchmark Results</p>
+    <h2 class="section-title">Cumulative Error Reduction</h2>
+    <p class="section-subtitle">
+      Each innovation stacks on the previous — start from naive RAG and add them
+      one by one to see how retrieval error rates fall.
+    </p>
+
+    <div class="chart-wrap">
+      <canvas id="stack-chart" height="300" aria-label="Stacked bar chart showing error reduction per innovation"></canvas>
+      <p class="chart-note">
+        Published benchmark figures — Anthropic Contextual Retrieval 2024; Liu et al., TACL 2024.
+        Error rates are relative to naive chunked RAG baseline (100%). Bars show remaining
+        error rate after each innovation is applied cumulatively.
+      </p>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC F — FIVE TAKEAWAYS
+  ════════════════════════════════════════════ -->
+  <section id="secF">
+    <p class="section-label">Key Lessons</p>
+    <h2 class="section-title">Five Takeaways</h2>
+    <p class="section-subtitle">
+      What every practitioner should remember when designing a production RAG system.
+    </p>
+
+    <ul class="takeaways-list">
+      <li>
+        <div class="takeaway-num">1</div>
+        <p>
+          <strong>RAG grounds answers in your document — no hallucinations from training data.</strong>
+          By retrieving evidence before generating, the model answers from facts that exist
+          in your specific policy, not from compressed statistical patterns that may be
+          stale, generalised, or simply wrong for your institution.
+        </p>
+      </li>
+      <li>
+        <div class="takeaway-num">2</div>
+        <p>
+          <strong>Context notes prevent "rule split across chunks" failures (−35% retrieval errors).</strong>
+          When a policy rule spans two chunks and both are stripped of their headings and
+          surrounding paragraphs, retrieval fails. Prepending a single situating sentence
+          repairs the embeddings and halves navigation failures.
+        </p>
+      </li>
+      <li>
+        <div class="takeaway-num">3</div>
+        <p>
+          <strong>Hybrid search catches exact codes semantic alone misses (−49% cumulative).</strong>
+          Regulatory codes, form numbers, and product codes are literal tokens. Embedding
+          models compress them into meaning space where they collide with synonyms.
+          BM25 keyword search preserves them exactly — combining both covers the full
+          retrieval surface.
+        </p>
+      </li>
+      <li>
+        <div class="takeaway-num">4</div>
+        <p>
+          <strong>Reranking beats "lost in the middle" — best chunk always at position 1 (−67%).</strong>
+          The U-curve attention bias is real and measurable. Do not rely on retrieval order
+          to be the same as relevance order. A light cross-encoder pass costs ~50 ms and
+          delivers the most important chunk to the attention peak every time.
+        </p>
+      </li>
+      <li>
+        <div class="takeaway-num">5</div>
+        <p>
+          <strong>The grounding contract + citation verifier is your last line of defense: cite everything or refuse.</strong>
+          Even a well-retrieved context can tempt a model to blend in outside knowledge.
+          Hard system-prompt rules plus a post-generation verifier that blocks any citation
+          not in the retrieved set close this gap completely. No cite = no answer.
+        </p>
+      </li>
+    </ul>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC G — GLOSSARY
+  ════════════════════════════════════════════ -->
+  <section id="secG">
+    <p class="section-label">Reference</p>
+    <h2 class="section-title">Glossary</h2>
+    <p class="section-subtitle">
+      Every term used in this lesson, defined precisely enough to use in
+      architecture discussions and code reviews.
+    </p>
+
+    <dl class="glossary-grid">
+      <div class="gloss-item">
+        <dt class="gloss-term">RAG</dt>
+        <dd class="gloss-def">
+          <strong>Retrieval-Augmented Generation.</strong> A pipeline in which relevant
+          document passages are retrieved from a corpus at inference time and injected into
+          the LLM's context window before generation, grounding the output in specific
+          evidence rather than training-time memory.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Chunk</dt>
+        <dd class="gloss-def">
+          A contiguous passage of text extracted from a larger document, sized to fit
+          within an embedding model's token budget (typically 256–512 tokens). Chunking
+          strategy — sentence-aware, paragraph-aware, or sliding window — affects
+          retrieval quality substantially.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Embedding</dt>
+        <dd class="gloss-def">
+          A dense real-valued vector (typically 384–1536 dimensions) that encodes the
+          semantic meaning of a text passage. Produced by an encoder model trained on
+          contrastive pairs. Similar meanings produce nearby vectors; similarity is
+          measured by cosine distance.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Semantic vs keyword search</dt>
+        <dd class="gloss-def">
+          <strong>Semantic search</strong> uses embedding similarity to find passages with
+          equivalent meaning, even if phrased differently. <strong>Keyword search</strong>
+          (e.g. BM25) matches exact tokens, scoring based on term frequency and inverse
+          document frequency. Each covers the other's blind spots.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">BM25</dt>
+        <dd class="gloss-def">
+          Best Match 25 — a probabilistic keyword ranking function from Robertson &amp;
+          Zaragoza (2009) that extends TF-IDF with length normalisation and saturation
+          parameters k₁ and b. The de facto standard sparse retrieval baseline; fast,
+          interpretable, and effective on exact-token queries.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Reciprocal Rank Fusion</dt>
+        <dd class="gloss-def">
+          <strong>RRF</strong> (Cormack et al. 2009) merges multiple ranked lists by
+          assigning each document a score of Σ 1/(k + rank_i) across all lists, where
+          k=60 is a smoothing constant. Robust to score scale differences between
+          disparate retrieval methods.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Contextual retrieval</dt>
+        <dd class="gloss-def">
+          An Anthropic technique (2024) in which a short situating note — describing a
+          chunk's role within the parent document — is prepended to the chunk's index text
+          before embedding and BM25 indexing. Reduces retrieval failure rates by ~35% on
+          multi-section documents.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Cross-encoder reranker</dt>
+        <dd class="gloss-def">
+          A model that takes a (query, passage) pair as a single input and produces a
+          relevance score — as opposed to a bi-encoder, which encodes query and passage
+          separately. Cross-encoders are more accurate but slower; they are used to
+          re-score a small candidate set (top-20) after fast first-stage retrieval.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Lost-in-the-middle / U-curve</dt>
+        <dd class="gloss-def">
+          The empirical finding (Liu et al., TACL 2024) that LLM performance degrades
+          for facts placed in the middle of a long context window, while facts at the
+          start or end are recalled well. The performance vs. position curve is U-shaped.
+          Reranking mitigates this by placing the most relevant chunk first.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Grounding contract</dt>
+        <dd class="gloss-def">
+          A set of hard behavioural rules embedded in the LLM system prompt that constrain
+          generation to retrieved evidence: (1) cite every claim, (2) use only retrieved
+          chunks, (3) refuse if the answer is absent. Enforced both by instruction and by
+          a post-generation citation verifier.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Citation verification</dt>
+        <dd class="gloss-def">
+          Automated post-processing step that extracts all citation tags (e.g. [C-07])
+          from a model-generated answer and checks each against the set of chunk IDs
+          actually provided as context. Any answer citing a non-existent ID is blocked
+          or flagged as a hallucinated citation.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Hallucinated citation</dt>
+        <dd class="gloss-def">
+          A citation tag in a model-generated answer that refers to a source that was
+          never retrieved, does not exist in the corpus, or does not support the
+          specific claim made. Particularly dangerous in compliance contexts because
+          it appears authoritative while being entirely fabricated.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Refusal</dt>
+        <dd class="gloss-def">
+          A controlled response in which the model declines to answer because the
+          required information is not present in the retrieved chunks. Preferable to
+          hallucination. In the grounding contract: "I don't have that in the provided
+          document." A refusal is a correct answer when the answer does not exist in
+          the corpus.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">SAR / FinCEN</dt>
+        <dd class="gloss-def">
+          <strong>Suspicious Activity Report</strong> — a mandatory filing submitted to
+          the Financial Crimes Enforcement Network (FinCEN) when a financial institution
+          detects a transaction or pattern that may indicate money laundering, fraud, or
+          other criminal activity. Filing deadlines are typically 30–60 days after detection.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">CTR</dt>
+        <dd class="gloss-def">
+          <strong>Currency Transaction Report</strong> — a mandatory filing under the Bank
+          Secrecy Act (BSA) for cash transactions exceeding $10,000 in a single business
+          day. Unlike a SAR, a CTR is filed regardless of whether suspicious activity is
+          present.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">DTI</dt>
+        <dd class="gloss-def">
+          <strong>Debt-to-Income ratio</strong> — the percentage of a borrower's gross
+          monthly income consumed by total monthly debt obligations. A key underwriting
+          metric; regulatory guidance and bank policy set maximum DTI thresholds by
+          loan type (e.g. 38% for jumbo mortgages at this institution).
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">Jumbo mortgage</dt>
+        <dd class="gloss-def">
+          A residential mortgage loan that exceeds the conforming loan limit set annually
+          by the Federal Housing Finance Agency (FHFA). Because jumbo loans cannot be
+          sold to Fannie Mae or Freddie Mac, banks retain them on balance sheet and apply
+          stricter underwriting standards — lower DTI caps, higher credit score minima,
+          larger down payments.
+        </dd>
+      </div>
+      <div class="gloss-item">
+        <dt class="gloss-term">1099-INT</dt>
+        <dd class="gloss-def">
+          An IRS information return reporting interest income paid to a recipient during
+          the tax year. Banks must issue a 1099-INT to any depositor who receives $10 or
+          more in interest, and file copies with the IRS. Exact form numbers like this
+          are why hybrid search (BM25) is essential — embeddings may not preserve them.
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════
+       SEC H — OPTIONAL / ADVANCED MATERIALS
+  ════════════════════════════════════════════ -->
+  <section id="secH">
+    <div class="optional-banner">
+      <span class="ob-label">Optional / Advanced</span>
+      <span>
+        The following topics go beyond the four core innovations. They are included
+        for practitioners who need to push RAG systems further — larger corpora,
+        multi-hop reasoning, evaluation, and compliance requirements.
+      </span>
+    </div>
+
+    <p class="section-label">Advanced Topics</p>
+    <h2 class="section-title">Going Further</h2>
+    <p class="section-subtitle">
+      Nine techniques used in production RAG deployments at scale.
+      Each includes a brief explanation and a minimal Python sketch.
+    </p>
+
+    <div class="advanced-grid">
+
+      <!-- Advanced 1: Hierarchical RAG -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">1</div>
+          <h4>Hierarchical RAG — Parent-Child Chunks</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            Index small child chunks for precise retrieval, but return their parent
+            paragraph or section to the LLM for richer context. This avoids the
+            trade-off between retrieval precision (small chunks) and answer completeness
+            (large context). A child hit fetches its parent — the child is the key,
+            the parent is the value.
+          </p>
+          <div class="code-card" data-filename="hierarchical_rag.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">hierarchical_rag.py</span>
+              <button class="copy-btn" data-target="code-h1">Copy</button>
+            </div>
+            <pre><code id="code-h1"># hierarchical_rag.py — Parent-child chunk indexing
+# Index child chunks (small, precise); retrieve parent on hit.
+
+def build_hierarchy(text: str) -> list[dict]:
+    """Split into parent paragraphs, then child sentences."""
+    parents = [p.strip() for p in text.split("\n\n") if p.strip()]
+    chunks = []
+    for p_idx, parent in enumerate(parents):
+        pid = f"P-{p_idx:03d}"
+        sentences = parent.split(". ")
+        for s_idx, sent in enumerate(sentences):
+            if len(sent) > 30:
+                chunks.append({
+                    "id": f"C-{p_idx:03d}-{s_idx:02d}",
+                    "parent_id": pid,
+                    "child_text": sent,
+                    "parent_text": parent,
+                })
+    return chunks
+
+def hierarchical_retrieve(query: str, chunks: list[dict],
+                           embed_fn, k: int = 5) -> list[dict]:
+    """Retrieve by child; return parent text to the LLM."""
+    child_hits = embed_fn(query, [c["child_text"] for c in chunks], k)
+    seen_parents: set[str] = set()
+    results = []
+    for hit in child_hits:
+        c = chunks[hit["idx"]]
+        if c["parent_id"] not in seen_parents:
+            seen_parents.add(c["parent_id"])
+            results.append({"id": c["parent_id"], "text": c["parent_text"]})
+    return results</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 2: Semantic Chunking -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">2</div>
+          <h4>Semantic Chunking</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            Instead of splitting by fixed token count, detect topic boundaries by measuring
+            the cosine similarity between consecutive sentence embeddings. When similarity
+            drops sharply, a new chunk begins. This produces chunks that are semantically
+            coherent — each chunk discusses one idea — regardless of length.
+          </p>
+          <div class="code-card" data-filename="semantic_chunking.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">semantic_chunking.py</span>
+              <button class="copy-btn" data-target="code-h2">Copy</button>
+            </div>
+            <pre><code id="code-h2"># semantic_chunking.py — Split at topic-change boundaries
+import numpy as np
+from sentence_transformers import SentenceTransformer
+
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+def semantic_chunk(text: str, threshold: float = 0.35) -> list[str]:
+    sentences = [s.strip() for s in text.split(". ") if s.strip()]
+    if len(sentences) &lt; 2:
+        return [text]
+    vecs = model.encode(sentences, normalize_embeddings=True)
+    # Cosine similarity between consecutive sentences
+    sims = [float(vecs[i] @ vecs[i+1]) for i in range(len(vecs)-1)]
+    chunks, buf = [], [sentences[0]]
+    for i, sim in enumerate(sims):
+        if sim &lt; threshold:          # topic boundary detected
+            chunks.append(". ".join(buf) + ".")
+            buf = []
+        buf.append(sentences[i+1])
+    if buf:
+        chunks.append(". ".join(buf) + ".")
+    return chunks</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 3: HyDE -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">3</div>
+          <h4>HyDE — Hypothetical Document Embeddings</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            Questions and answers live in different embedding spaces — a question embedding
+            may not be close to the answer embedding even when the answer is correct.
+            HyDE (Gao et al. 2022) asks the LLM to generate a <em>hypothetical answer</em>
+            first, embeds that instead of the question, and retrieves against it.
+            The hypothetical answer sits in the same space as real answers.
+          </p>
+          <div class="code-card" data-filename="hyde.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">hyde.py</span>
+              <button class="copy-btn" data-target="code-h3">Copy</button>
+            </div>
+            <pre><code id="code-h3"># hyde.py — Hypothetical Document Embeddings (Gao et al. 2022)
+import anthropic
+from sentence_transformers import SentenceTransformer
+
+client = anthropic.Anthropic()
+embed = SentenceTransformer("all-MiniLM-L6-v2")
+
+def hyde_query(question: str, model: str = "claude-haiku-4-5-20251001") -> str:
+    """Generate a hypothetical answer; its embedding drives retrieval."""
+    resp = client.messages.create(
+        model=model, max_tokens=200,
+        messages=[{"role": "user", "content":
+            f"Write a short passage (2-3 sentences) that directly answers: {question}\n"
+            "Be factual and specific. This is for retrieval, not the final answer."}]
+    )
+    return resp.content[0].text
+
+def hyde_search(question: str, chunks: list[dict], k: int = 5) -> list[dict]:
+    hyp = hyde_query(question)
+    hyp_vec = embed.encode([hyp], normalize_embeddings=True)[0]
+    texts = [c.get("index_text", c["text"]) for c in chunks]
+    doc_vecs = embed.encode(texts, normalize_embeddings=True)
+    scores = (doc_vecs @ hyp_vec).tolist()
+    ranked = sorted(enumerate(scores), key=lambda x: -x[1])[:k]
+    return [{"chunk": chunks[i], "score": s} for i, s in ranked]</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 4: Multi-Query Decomposition -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">4</div>
+          <h4>Multi-Query Decomposition</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            Complex questions often require retrieving evidence for multiple sub-questions.
+            Decomposition breaks the original query into 3–5 sub-queries, retrieves
+            independently for each, deduplicates, and passes the union to generation.
+            This significantly improves recall on multi-hop and multi-entity questions.
+          </p>
+          <div class="code-card" data-filename="multi_query.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">multi_query.py</span>
+              <button class="copy-btn" data-target="code-h4">Copy</button>
+            </div>
+            <pre><code id="code-h4"># multi_query.py — Decompose complex questions into sub-queries
+import json, anthropic
+
+client = anthropic.Anthropic()
+
+def decompose(question: str, n: int = 4) -> list[str]:
+    resp = client.messages.create(
+        model="claude-haiku-4-5-20251001", max_tokens=300,
+        messages=[{"role": "user", "content":
+            f"Break this question into {n} simpler sub-questions for document retrieval.\n"
+            f"Return ONLY a JSON array of strings.\nQuestion: {question}"}]
+    )
+    return json.loads(resp.content[0].text)
+
+def multi_query_retrieve(question: str, chunks: list[dict],
+                          search_fn, k: int = 5) -> list[dict]:
+    """Retrieve for each sub-query; deduplicate by chunk ID."""
+    sub_qs = decompose(question)
+    seen, results = set(), []
+    for sq in [question] + sub_qs:        # include original too
+        for hit in search_fn(sq, chunks, k):
+            cid = hit["chunk"]["id"]
+            if cid not in seen:
+                seen.add(cid); results.append(hit)
+    return results</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 5: ColBERT -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">5</div>
+          <h4>ColBERT — Late Interaction Retrieval</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            ColBERT (Khattab &amp; Zaharia 2020) produces a <em>vector per token</em>
+            rather than one vector per passage. At query time, each query token finds
+            its best-matching document token via MaxSim — this "late interaction" is
+            more expressive than a single dot product but still indexable at scale using
+            tools like RAGatouille.
+          </p>
+          <div class="code-card" data-filename="colbert_stub.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">colbert_stub.py</span>
+              <button class="copy-btn" data-target="code-h5">Copy</button>
+            </div>
+            <pre><code id="code-h5"># colbert_stub.py — ColBERT late interaction via RAGatouille
+# pip install ragatouille
+from ragatouille import RAGPretrainedModel
+
+rag = RAGPretrainedModel.from_pretrained("colbert-ir/colbertv2.0")
+
+def index_colbert(chunks: list[dict], index_name: str = "policy") -> None:
+    """Build a ColBERT index from chunk texts."""
+    rag.index(
+        collection=[c["text"] for c in chunks],
+        index_name=index_name,
+        max_document_length=512,
+        split_documents=False,
+    )
+
+def search_colbert(query: str, k: int = 5) -> list[dict]:
+    results = rag.search(query=query, k=k)
+    return [{"text": r["content"], "score": r["score"]} for r in results]
+
+# ColBERT trades index size (~10× bi-encoder) for significantly better
+# recall on long-tail and out-of-domain queries.</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 6: GraphRAG -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">6</div>
+          <h4>GraphRAG — Knowledge-Graph Augmented Retrieval</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            Microsoft Research's GraphRAG (Edge et al. 2024) extracts entities and
+            relationships from the corpus into a knowledge graph, then uses community
+            detection to produce hierarchical summaries. At query time, graph traversal
+            retrieves multi-hop context that pure vector search cannot reach — ideal for
+            "What are all the risks related to counterparty X?" questions.
+          </p>
+          <div class="code-card" data-filename="graphrag_stub.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">graphrag_stub.py</span>
+              <button class="copy-btn" data-target="code-h6">Copy</button>
+            </div>
+            <pre><code id="code-h6"># graphrag_stub.py — GraphRAG outline (Microsoft graphrag library)
+# pip install graphrag
+# Full pipeline: graphrag index --root ./data  (builds the KG)
+
+import asyncio
+from graphrag.query.context_builder.entity_extraction import EntityVectorStoreKey
+from graphrag.query.structured_search.local_search.mixed_context import LocalSearchMixedContext
+from graphrag.query.structured_search.local_search.search import LocalSearch
+
+# After indexing, local search uses both vector + graph context
+def graph_search(query: str, search: LocalSearch) -> str:
+    result = asyncio.run(search.asearch(query))
+    return result.response   # answer with entity + community context
+
+# GraphRAG is best for "global" questions spanning the whole corpus
+# (e.g. "Summarise all liquidity risks") — use standard RAG for
+# specific lookup queries (e.g. "What is the DTI limit for jumbo loans?").</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 7: Agentic RAG -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">7</div>
+          <h4>Agentic RAG — Tool-Use Retrieval Loop</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            Instead of a single retrieve-then-generate pass, an agentic RAG system gives
+            the LLM a <code>search(query)</code> tool and lets it decide when and what to
+            retrieve. The model can issue multiple targeted sub-queries, inspect results,
+            and request more evidence before writing the final answer — effectively
+            implementing multi-hop reasoning automatically.
+          </p>
+          <div class="code-card" data-filename="agentic_rag.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">agentic_rag.py</span>
+              <button class="copy-btn" data-target="code-h7">Copy</button>
+            </div>
+            <pre><code id="code-h7"># agentic_rag.py — Agentic RAG with Claude tool use
+import json, anthropic
+
+client = anthropic.Anthropic()
+
+SEARCH_TOOL = {
+    "name": "search_policy",
+    "description": "Search the policy document for relevant passages.",
+    "input_schema": {
+        "type": "object",
+        "properties": {"query": {"type": "string",
+                                  "description": "The search query"}},
+        "required": ["query"]
+    }
+}
+
+def agentic_rag(question: str, search_fn, model="claude-haiku-4-5-20251001") -> str:
+    messages = [{"role": "user", "content": question}]
+    while True:
+        resp = client.messages.create(
+            model=model, max_tokens=1024, tools=[SEARCH_TOOL],
+            messages=messages
+        )
+        if resp.stop_reason == "tool_use":
+            tool_use = next(b for b in resp.content if b.type == "tool_use")
+            results = search_fn(tool_use.input["query"])
+            messages += [
+                {"role": "assistant", "content": resp.content},
+                {"role": "user", "content": [{"type": "tool_result",
+                    "tool_use_id": tool_use.id,
+                    "content": json.dumps(results)}]}
+            ]
+        else:
+            return resp.content[0].text   # final answer</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 8: RAGAS Evaluation -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">8</div>
+          <h4>RAGAS — Automated RAG Evaluation</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            RAGAS (Es et al. 2023) provides reference-free metrics for RAG pipelines:
+            <strong>Faithfulness</strong> (does the answer stay within retrieved chunks?),
+            <strong>Answer Relevance</strong> (does the answer address the question?),
+            <strong>Context Precision</strong> (are retrieved chunks relevant?), and
+            <strong>Context Recall</strong> (is the needed evidence present?).
+            Run RAGAS on a golden QA set after each pipeline change.
+          </p>
+          <div class="code-card" data-filename="ragas_eval.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">ragas_eval.py</span>
+              <button class="copy-btn" data-target="code-h8">Copy</button>
+            </div>
+            <pre><code id="code-h8"># ragas_eval.py — Evaluate your RAG pipeline with RAGAS
+# pip install ragas datasets
+from datasets import Dataset
+from ragas import evaluate
+from ragas.metrics import faithfulness, answer_relevancy, \
+    context_precision, context_recall
+
+# Build evaluation dataset: list of dicts with these keys:
+eval_data = [
+    {
+        "question": "What is the max DTI for a jumbo mortgage?",
+        "answer": "38% [C-02]",           # your RAG pipeline's answer
+        "contexts": ["[C-02]\nThe maximum DTI for jumbo mortgages is 38%..."],
+        "ground_truth": "38%"             # from your golden QA set
+    },
+    # ... more examples
+]
+
+dataset = Dataset.from_list(eval_data)
+result = evaluate(
+    dataset=dataset,
+    metrics=[faithfulness, answer_relevancy, context_precision, context_recall]
+)
+print(result.to_pandas()[["faithfulness", "answer_relevancy",
+                           "context_precision", "context_recall"]])</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Advanced 9: PII Redaction -->
+      <div class="advanced-block">
+        <div class="advanced-block-header">
+          <div class="advanced-num">9</div>
+          <h4>PII Redaction Before Indexing</h4>
+        </div>
+        <div class="advanced-block-body">
+          <p>
+            If the corpus contains customer data, staff records, or other PII, it must be
+            redacted before chunks are embedded and stored. Use a presidio or spaCy NER
+            pass to detect names, SSNs, account numbers, phone numbers, and email addresses,
+            replacing each with a typed placeholder. Run redaction as the first step in
+            the ingestion pipeline — before chunking, before embedding.
+          </p>
+          <div class="code-card" data-filename="pii_redact.py">
+            <div class="code-card-header">
+              <span class="code-card-filename">pii_redact.py</span>
+              <button class="copy-btn" data-target="code-h9">Copy</button>
+            </div>
+            <pre><code id="code-h9"># pii_redact.py — Redact PII before indexing
+# pip install presidio-analyzer presidio-anonymizer spacy
+# python -m spacy download en_core_web_lg
+
+from presidio_analyzer import AnalyzerEngine
+from presidio_anonymizer import AnonymizerEngine
+from presidio_anonymizer.entities import OperatorConfig
+
+analyzer   = AnalyzerEngine()
+anonymizer = AnonymizerEngine()
+
+PII_ENTITIES = ["PERSON", "EMAIL_ADDRESS", "PHONE_NUMBER",
+                "US_SSN", "CREDIT_CARD", "US_BANK_NUMBER",
+                "US_PASSPORT", "IP_ADDRESS", "LOCATION"]
+
+def redact(text: str, language: str = "en") -> str:
+    """Replace detected PII with typed placeholders like [PERSON]."""
+    results = analyzer.analyze(text=text, entities=PII_ENTITIES,
+                                language=language)
+    operators = {e: OperatorConfig("replace", {"new_value": f"[{e}]"})
+                 for e in PII_ENTITIES}
+    return anonymizer.anonymize(text=text, analyzer_results=results,
+                                operators=operators).text
+
+# Usage in pipeline:
+# chunks = split_into_chunks(redact(raw_text))</code></pre>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /advanced-grid -->
+  </section>
+
+
+  <script>
+  // ═══════════════════════════════════════════════════════════════
+  //  APP STATE
+  // ═══════════════════════════════════════════════════════════════
+  const APP = {
+    apiKey: sessionStorage.getItem('anthropic_key') || '',
+    model:  sessionStorage.getItem('anthropic_model') || 'claude-haiku-4-5-20251001',
+    chunks: [],       // [{id, text, note, index_text}]
+    embeddings: [],   // one float[] per chunk
+    bm25Score: null,  // fn(query) → float[]
+    docText: '',
+    docHash: 0,
+    embedReady: false,
+    embedPipeline: null,
+  };
+  let tfidfVocab = null, tfidfIdf = {};
+
+  // ═══════════════════════════════════════════════════════════════
+  //  API KEY
+  // ═══════════════════════════════════════════════════════════════
+  function setApiStatus(color, text) {
+    document.getElementById('api-status-dot').className = 'status-dot ' + color;
+    document.getElementById('api-status-text').textContent = text;
+  }
+
+  if (APP.apiKey) {
+    document.getElementById('api-key-input').value = APP.apiKey;
+    document.getElementById('model-input').value = APP.model;
+    setApiStatus('green', 'Key loaded from session');
+  }
+
+  document.getElementById('save-key-btn').addEventListener('click', () => {
+    const key   = document.getElementById('api-key-input').value.trim();
+    const model = document.getElementById('model-input').value.trim() || 'claude-haiku-4-5-20251001';
+    if (!key) { setApiStatus('red', 'No key entered'); return; }
+    APP.apiKey = key; APP.model = model;
+    sessionStorage.setItem('anthropic_key', key);
+    sessionStorage.setItem('anthropic_model', model);
+    setApiStatus('green', 'Key saved ✓');
+  });
+
+  document.getElementById('clear-key-btn').addEventListener('click', () => {
+    APP.apiKey = '';
+    sessionStorage.removeItem('anthropic_key');
+    sessionStorage.removeItem('anthropic_model');
+    document.getElementById('api-key-input').value = '';
+    setApiStatus('gray', 'Key cleared');
+  });
+
+  // ═══════════════════════════════════════════════════════════════
+  //  CLAUDE API
+  // ═══════════════════════════════════════════════════════════════
+  async function callClaude({ system, messages, max_tokens = 1024 }) {
+    if (!APP.apiKey) throw new Error('No API key — paste one in the Connect section.');
+    const body = { model: APP.model, max_tokens, messages };
+    if (system) body.system = system;
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': APP.apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error('Anthropic ' + res.status + ': ' + await res.text());
+    const data = await res.json();
+    return data.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  TRANSFORMERS.JS + TF-IDF FALLBACK
+  // ═══════════════════════════════════════════════════════════════
+  const embedBanner = document.getElementById('embed-banner');
+  embedBanner.style.display = 'block';
+
+  (async () => {
+    try {
+      const mod = await import('https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.1/dist/transformers.min.js');
+      APP.embedPipeline = await mod.pipeline('feature-extraction', 'Xenova/all-MiniLM-L6-v2');
+      APP.embedReady = true;
+      embedBanner.style.display = 'none';
+    } catch (e) {
+      console.warn('Embed model failed — TF-IDF fallback active:', e);
+      embedBanner.textContent = '⚠️ Semantic model unavailable — using lexical approximation (TF-IDF)';
+      embedBanner.style.background = '#b45309';
+      setTimeout(() => { embedBanner.style.display = 'none'; }, 5000);
+    }
+  })();
+
+  // TF-IDF: build index vocab from corpus, reuse for query
+  function buildTfidfIndex(texts) {
+    const tok = t => (t.toLowerCase().match(/\b\w+\b/g) || []);
+    const docs = texts.map(tok);
+    tfidfVocab = [...new Set(docs.flat())];
+    tfidfIdf = {};
+    for (const term of tfidfVocab) {
+      const df = docs.filter(d => d.includes(term)).length;
+      tfidfIdf[term] = Math.log((docs.length + 1) / (df + 1));
+    }
+    return docs.map(d => tfidfVec(d));
+  }
+
+  function tfidfVec(tokens) {
+    const tf = {};
+    tokens.forEach(t => { tf[t] = (tf[t] || 0) + 1; });
+    const vec = tfidfVocab.map(t => (tf[t] || 0) / (tokens.length || 1) * (tfidfIdf[t] || 0));
+    const norm = Math.sqrt(vec.reduce((s, v) => s + v * v, 0)) || 1;
+    return vec.map(v => v / norm);
+  }
+
+  function tfidfQueryVec(text) {
+    if (!tfidfVocab) return null;
+    return tfidfVec(text.toLowerCase().match(/\b\w+\b/g) || []);
+  }
+
+  async function embedTexts(texts) {
+    if (APP.embedReady && APP.embedPipeline) {
+      const out = await APP.embedPipeline(texts, { pooling: 'mean', normalize: true });
+      return out.tolist ? out.tolist() : Array.from({ length: texts.length }, (_, i) => Array.from(out[i]));
+    }
+    return buildTfidfIndex(texts);
+  }
+
+  async function embedQuery(text) {
+    if (APP.embedReady && APP.embedPipeline) {
+      const out = await APP.embedPipeline([text], { pooling: 'mean', normalize: true });
+      const list = out.tolist ? out.tolist() : [[...out.data]];
+      return list[0];
+    }
+    return tfidfQueryVec(text);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  BM25 (pure JS)
+  // ═══════════════════════════════════════════════════════════════
+  function buildBM25(texts, k1 = 1.5, b = 0.75) {
+    const tok = t => (t.toLowerCase().match(/\b\w+\b/g) || []);
+    const docs = texts.map(tok);
+    const N = docs.length;
+    const avgdl = docs.reduce((s, d) => s + d.length, 0) / N;
+    const idf = {};
+    const tfArr = docs.map(doc => {
+      const counts = {};
+      doc.forEach(t => { counts[t] = (counts[t] || 0) + 1; });
+      return counts;
+    });
+    for (const term of new Set(docs.flat())) {
+      const df = docs.filter(d => d.includes(term)).length;
+      idf[term] = Math.log((N - df + 0.5) / (df + 0.5) + 1);
+    }
+    return function score(query) {
+      const qTerms = tok(query);
+      return docs.map((doc, i) => {
+        let s = 0;
+        const dl = doc.length;
+        for (const t of qTerms) {
+          const f = tfArr[i][t] || 0;
+          s += (idf[t] || 0) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * dl / avgdl));
+        }
+        return s;
+      });
+    };
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  RECIPROCAL RANK FUSION
+  // ═══════════════════════════════════════════════════════════════
+  function rrfFuse(rankedLists, k = 60) {
+    const scores = {};
+    for (const list of rankedLists) {
+      list.forEach(({ id }, rank) => {
+        scores[id] = (scores[id] || 0) + 1 / (k + rank + 1);
+      });
+    }
+    return Object.entries(scores)
+      .sort(([, a], [, b]) => b - a)
+      .map(([id, score]) => ({ id, score }));
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  CHUNKING
+  // ═══════════════════════════════════════════════════════════════
+  function splitIntoChunks(text, targetTokens = 400, overlapFrac = 0.15) {
+    const targetChars = targetTokens * 4;
+    const overlapChars = Math.floor(targetChars * overlapFrac);
+    const sentences = text.match(/[^.!?\n]+[.!?\n]+/g) || [text];
+    const chunks = [];
+    let buf = [], bufLen = 0, idx = 1;
+    for (const sent of sentences) {
+      buf.push(sent); bufLen += sent.length;
+      if (bufLen >= targetChars) {
+        chunks.push({ id: 'C-' + String(idx).padStart(2, '0'), text: buf.join('').trim() });
+        idx++;
+        while (buf.length > 1 && bufLen - buf[0].length > overlapChars) {
+          bufLen -= buf[0].length; buf.shift();
+        }
+      }
+    }
+    if (buf.length) chunks.push({ id: 'C-' + String(idx).padStart(2, '0'), text: buf.join('').trim() });
+    return chunks.filter(c => c.text.length > 30);
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  CONTEXT NOTES (batched Claude call — Innovation 1)
+  // ═══════════════════════════════════════════════════════════════
+  async function generateContextNotes(chunks) {
+    const prompt = 'You are indexing a policy document for retrieval.\n' +
+      'For each chunk, write ONE sentence (≤20 words) that situates it — section + rule.\n' +
+      'Return ONLY valid JSON: [{"i":0,"note":"..."},...]\n\nChunks:\n' +
+      JSON.stringify(chunks.map((c, i) => ({ i, text: c.text.slice(0, 400) })));
+    try {
+      const raw = await callClaude({ messages: [{ role: 'user', content: prompt }], max_tokens: 2048 });
+      const match = raw.match(/\[[\s\S]*\]/);
+      const notes = JSON.parse(match ? match[0] : raw);
+      return chunks.map((c, i) => {
+        const entry = (notes || []).find(n => n.i === i) || {};
+        const note = entry.note || '';
+        return { ...c, note, index_text: note ? note + '\n' + c.text : c.text };
+      });
+    } catch (e) {
+      console.warn('Context notes error:', e);
+      return chunks.map(c => ({ ...c, note: '', index_text: c.text }));
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  DOCUMENT PARSING
+  // ═══════════════════════════════════════════════════════════════
+  pdfjsLib.GlobalWorkerOptions.workerSrc =
+    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+  async function parseFile(file) {
+    const name = file.name.toLowerCase();
+    if (name.endsWith('.pdf')) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      let text = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += content.items.map(it => it.str).join(' ') + '\n';
+      }
+      return text;
+    }
+    if (name.endsWith('.docx')) {
+      const buf = await file.arrayBuffer();
+      const result = await mammoth.extractRawText({ arrayBuffer: buf });
+      return result.value;
+    }
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = e => res(e.target.result);
+      r.onerror = rej;
+      r.readAsText(file);
+    });
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  SAMPLE POLICY
+  // ═══════════════════════════════════════════════════════════════
+  const SAMPLE_INLINE = `FICTIF BANK & TRUST — POLICY MANUAL (FICTIONAL)
+Version 4.2 | Effective: 2024-01-01 | Confidential — Internal Use Only
+This document is entirely fictional and created for educational purposes.
+
+CHAPTER 1 — GENERAL LENDING POLICIES
+
+1.1 LOAN APPROVAL AUTHORITY
+All loan decisions must be documented in the Loan Origination System (LOS) within 24 hours of commitment.
+Loans up to $250,000 may be approved by a single Loan Officer with at least three years of experience.
+Loans between $250,001 and $749,999 require co-signature by a Branch Manager or Regional Credit Officer.
+Loans above $750,000 — including all jumbo residential mortgages and commercial term loans exceeding that threshold — require two signatures from authorized officers of Vice President rank or above. At least one signatory must be from the Credit Risk Committee. [CRED-01]
+
+1.2 DEBT-TO-INCOME LIMITS (STANDARD MORTGAGES)
+For conforming residential mortgages, the maximum allowable debt-to-income (DTI) ratio is 43%.
+
+1.3 JUMBO MORTGAGE UNDERWRITING STANDARDS
+Jumbo mortgages are defined as residential mortgage loans exceeding the FHFA conforming loan limit.
+Credit score minimum: 720 FICO. Debt-to-income ratio: The maximum DTI for a jumbo mortgage is 38%. This is stricter than the conforming standard (43%) to reflect additional credit risk. [CRED-02]
+Reserves: The borrower must demonstrate post-closing liquid reserves equal to at least 12 months of PITI. Retirement accounts may be counted at 60% of their vested balance.
+Appraisal: Two independent appraisals are required for loans above $2,000,000.
+Down payment: Minimum 20% for primary residence; 30% for second homes.
+
+1.4 HOME EQUITY AND HELOC GUIDELINES
+Combined loan-to-value (CLTV) limits: 85% for primary residence, 75% for second homes.
+
+CHAPTER 2 — TAX REPORTING AND INTEREST INCOME
+
+2.1 DEPOSIT INTEREST REPORTING — FORM 1099-INT
+The Bank is required to report interest income of $10 or more paid to any depositor during a calendar year on IRS Form 1099-INT (Interest Income).
+Rules for Form 1099-INT:
+— Threshold: File when total interest paid to a single taxpayer equals or exceeds $10.00.
+— Backup withholding: If the account is subject to backup withholding, withhold 24% before reporting.
+— Bond premium: Report net amount after amortization in Box 11.
+— Tax-exempt interest: Report in Box 8, not Box 1. [TAX-01]
+Deadline: 1099-INT forms must be mailed to recipients by January 31.
+
+2.2 FORM 1099-OID
+Original Issue Discount accrued on zero-coupon bonds must be reported on Form 1099-OID annually. [TAX-02]
+
+CHAPTER 3 — RETIREMENT ACCOUNTS
+
+3.1 IRA CUSTODIAL SERVICES
+Fictif Bank offers custodial services for Traditional IRAs and Roth IRAs.
+
+3.2 PERMISSIBLE IRA INVESTMENTS — PRECIOUS METALS
+Pursuant to IRC §408(m), an IRA may hold certain gold, silver, platinum, and palladium coins and bullion:
+Gold coins eligible for IRA inclusion:
+— American Eagle gold coins (all denominations)
+— Canadian Maple Leaf gold coins (.9999 fine)
+— Gold bullion bars of .995 or higher fineness [IRA-01]
+Gold coins NOT eligible: Collectible or numismatic coins. South African Krugerrands are ineligible.
+Storage requirement: All IRA precious metals must be held by a qualified IRA trustee. [IRA-02]
+
+3.3 PROHIBITED TRANSACTIONS
+An IRA must not engage in transactions prohibited under IRC §4975.
+
+CHAPTER 4 — BSA/AML COMPLIANCE
+
+4.1 CURRENCY TRANSACTION REPORTS (CTR)
+The Bank must file a FinCEN Currency Transaction Report (CTR) for any transaction involving more than $10,000 in currency. [BSA-01]
+Structuring — intentionally breaking up transactions to avoid the $10,000 threshold — is a federal crime.
+
+4.2 SUSPICIOUS ACTIVITY REPORTS (SAR)
+A Suspicious Activity Report must be filed with FinCEN within 30 calendar days of detection of a known or suspected violation of law involving $5,000 or more. [BSA-02]
+SAR filings are confidential. Staff must not disclose to the subject of a SAR that a report has been filed.
+
+4.3 WIRE TRANSFER PROCEDURES
+Domestic wires: All outbound domestic wire transfers of $10,000 or more require dual authorization — a wire initiator and a separate wire approver. [WIRE-01]
+International wires: All international wire transfers require OFAC screening of the beneficiary.
+
+CHAPTER 5 — DATA GOVERNANCE
+
+5.1 LOAN FILE RETENTION
+Closed loan files must be retained for a minimum of seven years from the date of final payment.
+
+5.2 SAR AND CTR RETENTION
+SAR filings must be retained for five years from the date of filing. CTR records must be retained for five years.`;
+
+  async function loadSampleText() {
+    try {
+      const r = await fetch('samples/policy_sample.txt');
+      if (!r.ok) throw new Error('fetch failed');
+      return r.text();
+    } catch {
+      return SAMPLE_INLINE;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  PROCESS DOCUMENT
+  // ═══════════════════════════════════════════════════════════════
+  let isProcessing = false;
+  let lastCtxOn = null;
+
+  async function processDocument(text, label) {
+    const ctxOn = document.getElementById('tog-ctx').checked;
+    const hash = simpleHash(text);
+    if (hash === APP.docHash && lastCtxOn === ctxOn && APP.chunks.length) return; // already indexed
+    APP.docText = text;
+    APP.docHash = hash;
+    lastCtxOn = ctxOn;
+
+    if (text.length > 240000) {
+      text = text.slice(0, 240000);
+      showError('Document truncated to ~60k tokens for this demo.');
+    }
+
+    const wordCount = text.split(/\s+/).length;
+    document.getElementById('file-status').textContent =
+      label + ' — ' + wordCount.toLocaleString() + ' words';
+    document.getElementById('chunk-count-label').textContent = 'Indexing…';
+
+    let chunks = splitIntoChunks(text);
+
+    if (ctxOn && APP.apiKey) {
+      setStageActive('pv-chunk');
+      chunks = await generateContextNotes(chunks);
+    } else {
+      chunks = chunks.map(c => ({ ...c, note: '', index_text: c.text }));
+    }
+
+    APP.chunks = chunks;
+    const indexTexts = chunks.map(c => c.index_text || c.text);
+    APP.embeddings = await embedTexts(indexTexts);
+    APP.bm25Score = buildBM25(indexTexts);
+
+    document.getElementById('chunk-count-label').textContent =
+      chunks.length + ' chunks indexed';
+    renderChunkStage(chunks, ctxOn);
+    openStage('pv-chunk');
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  SEARCH
+  // ═══════════════════════════════════════════════════════════════
+  async function semanticSearch(query, k = 20) {
+    const qVec = await embedQuery(query);
+    if (!qVec) return [];
+    const scores = APP.embeddings.map(vec => {
+      let dot = 0;
+      const len = Math.min(vec.length, qVec.length);
+      for (let i = 0; i < len; i++) dot += vec[i] * qVec[i];
+      return dot;
+    });
+    return scores
+      .map((s, i) => ({ id: APP.chunks[i].id, score: s }))
+      .sort((a, b) => b.score - a.score).slice(0, k);
+  }
+
+  function bm25Search(query, k = 20) {
+    if (!APP.bm25Score) return [];
+    const scores = APP.bm25Score(query);
+    return scores
+      .map((s, i) => ({ id: APP.chunks[i].id, score: s }))
+      .sort((a, b) => b.score - a.score).slice(0, k);
+  }
+
+  async function hybridSearch(query, useHybrid, k = 20) {
+    const sem = await semanticSearch(query, k);
+    if (!useHybrid) {
+      const chunkMap = Object.fromEntries(APP.chunks.map(c => [c.id, c]));
+      return { semantic: sem.map(x => ({ ...x, chunk: chunkMap[x.id] })), bm25: [], fused: sem.map(x => ({ ...x, chunk: chunkMap[x.id] })) };
+    }
+    const kw = bm25Search(query, k);
+    const fused = rrfFuse([sem, kw]);
+    const chunkMap = Object.fromEntries(APP.chunks.map(c => [c.id, c]));
+    const withChunk = list => list.map(x => ({ ...x, chunk: chunkMap[x.id] })).filter(x => x.chunk);
+    return { semantic: withChunk(sem), bm25: withChunk(kw), fused: withChunk(fused) };
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  RERANKING  (Innovation 3)
+  // ═══════════════════════════════════════════════════════════════
+  async function rerankLLM(query, candidates, topN = 5) {
+    if (!APP.apiKey || !candidates.length) return candidates.slice(0, topN);
+    const items = candidates.slice(0, 10).map((c, i) => ({
+      i, text: (c.chunk?.text || '').slice(0, 600)
+    }));
+    const prompt = 'Score each passage 0-10 for how directly it answers: "' + query + '"\n' +
+      '0=irrelevant, 10=directly and completely answers.\nReturn ONLY JSON: [{"i":0,"score":7},...]\n\nPassages:\n' +
+      JSON.stringify(items);
+    try {
+      const raw = await callClaude({ messages: [{ role: 'user', content: prompt }], max_tokens: 512 });
+      const match = raw.match(/\[[\s\S]*?\]/);
+      const scored = JSON.parse(match ? match[0] : raw);
+      const rankMap = {};
+      scored.forEach(({ i, score }) => { rankMap[i] = score; });
+      return candidates.slice(0, 10)
+        .map((c, i) => ({ ...c, rerankScore: rankMap[i] != null ? rankMap[i] : 0 }))
+        .sort((a, b) => b.rerankScore - a.rerankScore)
+        .slice(0, topN);
+    } catch (e) {
+      console.warn('Rerank error:', e);
+      return candidates.slice(0, topN).map((c, i) => ({ ...c, rerankScore: undefined }));
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  GROUNDED GENERATION  (Innovation 4)
+  // ═══════════════════════════════════════════════════════════════
+  const GROUNDING_CONTRACT =
+    'You are a policy assistant. Retrieved policy chunks are provided below.\n\n' +
+    'RULES — follow all three without exception:\n' +
+    '1. Answer ONLY using information present in the provided chunks.\n' +
+    '2. Cite every factual claim with a bracketed chunk ID, e.g. [C-07]. Every claim needs a citation.\n' +
+    '3. If the answer is not present in the chunks, reply with EXACTLY:\n' +
+    '   "I don\'t have that in the provided document."\n' +
+    '   Do not guess, infer, or draw on outside knowledge.\n\n' +
+    'Retrieved chunks:\n{CHUNKS}';
+
+  function buildCtxStr(candidates) {
+    return candidates.map(c => {
+      const ch = c.chunk || c;
+      return '[' + (ch.id || c.id) + ']\n' + (ch.text || c.text || '');
+    }).join('\n\n');
+  }
+
+  function verifyCitations(answer, chunkIds) {
+    const found = [...answer.matchAll(/\[C-\d+\]/g)].map(m => m[0].slice(1, -1));
+    const unique = [...new Set(found)];
+    const invalid = unique.filter(id => !chunkIds.has(id));
+    return { ok: invalid.length === 0, found: unique, invalid };
+  }
+
+  async function groundedGenerate(query, candidates, useGrounding) {
+    if (!APP.apiKey) {
+      return { answer: '🔑 API key required — paste it in the Connect section above.', verified: null };
+    }
+    const chunkIds = new Set(candidates.map(c => (c.chunk?.id || c.id)));
+
+    if (!useGrounding) {
+      const answer = await callClaude({
+        messages: [{ role: 'user', content: 'Context:\n' + buildCtxStr(candidates) + '\n\nQuestion: ' + query }],
+        max_tokens: 1024
+      });
+      return { answer, verified: null, mode: 'unsafe' };
+    }
+
+    // Out-of-scope guard: if best rerank score is very low, short-circuit
+    if (candidates[0] && typeof candidates[0].rerankScore !== 'undefined' && candidates[0].rerankScore < 1.5) {
+      return { answer: "I don't have that in the provided document.", verified: true, refusal: true };
+    }
+
+    const system = GROUNDING_CONTRACT.replace('{CHUNKS}', buildCtxStr(candidates));
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const q = attempt === 0 ? query
+        : query + '\n\nIMPORTANT: Only use chunk IDs from the list above (e.g. [C-01]).';
+      const answer = await callClaude({ system, messages: [{ role: 'user', content: q }], max_tokens: 1024 });
+      const v = verifyCitations(answer, chunkIds);
+      if (v.ok) return { answer, verified: true, citations: v.found };
+      if (attempt === 1) {
+        return {
+          answer: "I don't have that in the provided document.",
+          verified: false, blocked: true, invalidCitations: v.invalid
+        };
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  MAIN QUERY HANDLER
+  // ═══════════════════════════════════════════════════════════════
+  document.getElementById('ask-btn').addEventListener('click', runQuery);
+  document.getElementById('ask-textarea').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runQuery();
+  });
+
+  async function runQuery() {
+    if (isProcessing) return;
+    const query = document.getElementById('ask-textarea').value.trim();
+    if (!query) return;
+    if (!APP.chunks.length) { showError('Please load a document first.'); return; }
+
+    isProcessing = true;
+    const askBtn = document.getElementById('ask-btn');
+    askBtn.disabled = true; askBtn.textContent = 'Running…';
+    hideError();
+
+    const ctxOn    = document.getElementById('tog-ctx').checked;
+    const hybridOn = document.getElementById('tog-hybrid').checked;
+    const rerankOn = document.getElementById('tog-rerank').checked;
+    const groundOn = document.getElementById('tog-ground').checked;
+
+    try {
+      // Re-index if context-notes toggle changed
+      if (lastCtxOn !== ctxOn && APP.docText) {
+        await processDocument(APP.docText, 'document');
+      }
+
+      // Stage 2 — Retrieve
+      setStageActive('pv-retrieve');
+      const retrieval = await hybridSearch(query, hybridOn, 20);
+      renderRetrieveStage(retrieval, hybridOn);
+
+      // Stage 3 — Rerank
+      setStageActive('pv-rerank');
+      const pool = (retrieval.fused.length ? retrieval.fused : retrieval.semantic).slice(0, 8);
+      let reranked;
+      if (rerankOn && APP.apiKey) {
+        reranked = await rerankLLM(query, pool, 5);
+      } else {
+        reranked = pool.slice(0, 5).map(c => ({ ...c, rerankScore: undefined }));
+      }
+      renderRerankStage(pool, reranked, rerankOn);
+
+      // Stage 4 — Generate
+      setStageActive('pv-generate');
+      const result = await groundedGenerate(query, reranked, groundOn);
+      renderGenerateStage(result, reranked);
+
+      renderSourcePanel(reranked);
+      updateChart();
+      openStage('pv-generate');
+    } catch (err) {
+      showError('Pipeline error: ' + err.message);
+      console.error(err);
+    } finally {
+      isProcessing = false;
+      askBtn.disabled = false; askBtn.textContent = 'Ask →';
+    }
+  }
+
+  // Re-run query when toggles change (except ctx which requires re-index)
+  document.getElementById('tog-ctx').addEventListener('change', async () => {
+    if (APP.docText) await processDocument(APP.docText, 'document');
+    if (document.getElementById('ask-textarea').value.trim() && APP.chunks.length) runQuery();
+    updateChart();
+  });
+  ['tog-hybrid','tog-rerank','tog-ground'].forEach(id => {
+    document.getElementById(id).addEventListener('change', () => {
+      if (document.getElementById('ask-textarea').value.trim() && APP.chunks.length) runQuery();
+      updateChart();
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════
+  //  FILE UPLOAD / SAMPLE
+  // ═══════════════════════════════════════════════════════════════
+  document.getElementById('file-input').addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try { await processDocument(await parseFile(file), file.name); }
+    catch (err) { showError('Parse error: ' + err.message); }
+  });
+
+  document.getElementById('load-sample-btn').addEventListener('click', async () => {
+    document.getElementById('file-status').textContent = 'Loading sample…';
+    const text = await loadSampleText();
+    await processDocument(text, 'Fictif Bank Policy (sample)');
+  });
+
+  const uploadZone = document.getElementById('upload-zone');
+  uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+  uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+  uploadZone.addEventListener('drop', async e => {
+    e.preventDefault(); uploadZone.classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    try { await processDocument(await parseFile(file), file.name); }
+    catch (err) { showError('Parse error: ' + err.message); }
+  });
+
+  // ═══════════════════════════════════════════════════════════════
+  //  PIPELINE STAGE RENDERERS
+  // ═══════════════════════════════════════════════════════════════
+  function renderChunkStage(chunks, ctxOn) {
+    const body = document.getElementById('pv-chunk-body');
+    const sample = chunks.slice(0, 3);
+    body.innerHTML = '<p class="text-sm mb-2"><strong>' + chunks.length + ' chunks</strong> created (~300–500 tokens, 15% overlap)</p>' +
+      sample.map(c => `
+        <div style="margin-bottom:0.75rem;padding:0.75rem;background:var(--gray-100);border-radius:6px;border-left:3px solid ${c.note ? 'var(--teal)' : 'var(--gray-200)'}">
+          <div style="font-size:0.72rem;font-weight:700;color:var(--heritage);margin-bottom:0.25rem">${c.id}</div>
+          ${c.note ? '<div style="font-size:0.78rem;color:var(--teal);margin-bottom:0.3rem;font-style:italic">📌 ' + esc(c.note) + '</div>' : ''}
+          <div style="font-size:0.8rem;color:var(--gray-700)">${esc(c.text.slice(0, 220))}${c.text.length > 220 ? '…' : ''}</div>
+        </div>`).join('');
+    if (!ctxOn) body.innerHTML += '<p class="text-xs text-muted mt-2">Enable Context Notes to generate situating sentences before indexing.</p>';
+  }
+
+  function scoreRow(item, rank, color, showRerank) {
+    const ch = item.chunk || item;
+    const scoreStr = typeof item.rerankScore !== 'undefined'
+      ? ' (' + item.rerankScore + '/10)'
+      : (typeof item.score === 'number' ? ' ' + item.score.toFixed(3) : '');
+    return `<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem;font-size:0.8rem;">
+      <span style="width:24px;text-align:center;background:${color};color:#fff;border-radius:3px;font-size:0.7rem;font-weight:700;padding:0.1em 0">#${rank + 1}</span>
+      <span style="font-weight:600;color:var(--heritage)">${ch.id || item.id}</span>
+      <span style="font-size:0.72rem;color:var(--gray-400)">${scoreStr}</span>
+      <span style="font-size:0.75rem;color:var(--gray-700);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc((ch.text || '').slice(0, 65))}</span>
+    </div>`;
+  }
+
+  function col(title, items, color) {
+    return `<div>
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:${color};margin-bottom:0.5rem">${title}</div>
+      ${items.slice(0, 6).map((x, r) => scoreRow(x, r, color, false)).join('')}
+    </div>`;
+  }
+
+  function renderRetrieveStage(retrieval, hybridOn) {
+    const body = document.getElementById('pv-retrieve-body');
+    if (hybridOn) {
+      body.innerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:1rem">' +
+        col('Semantic', retrieval.semantic, 'var(--spirit)') +
+        col('BM25 Keyword', retrieval.bm25, '#b45309') +
+        col('Fused (RRF)', retrieval.fused, 'var(--teal)') +
+        '</div>';
+    } else {
+      body.innerHTML = col('Semantic only', retrieval.semantic, 'var(--spirit)') +
+        '<p style="font-size:0.78rem;color:var(--gray-400);margin-top:0.5rem">Enable Hybrid Search to see BM25 + RRF fusion.</p>';
+    }
+    openStage('pv-retrieve');
+  }
+
+  function renderRerankStage(before, after, rerankOn) {
+    const body = document.getElementById('pv-rerank-body');
+    if (!rerankOn) {
+      body.innerHTML = '<p class="text-sm text-muted" style="margin-bottom:0.5rem">Reranking OFF — chunks passed in fused order. Best chunk may be buried (U-curve risk).</p>' +
+        before.slice(0, 5).map((c, r) => scoreRow(c, r, 'var(--gray-400)', false)).join('');
+      openStage('pv-rerank'); return;
+    }
+    const beforeIds = before.map(c => (c.chunk?.id || c.id));
+    const topAfter = after[0] ? (after[0].chunk?.id || after[0].id) : null;
+    body.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--gray-400);margin-bottom:0.5rem">Before rerank</div>
+        ${before.slice(0, 8).map((c, r) => {
+          const id = c.chunk?.id || c.id;
+          const isTop = id === topAfter;
+          return `<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem;font-size:0.8rem;${isTop ? 'font-weight:700' : 'opacity:0.65'}">
+            <span style="width:24px;text-align:center;background:${isTop ? 'var(--red)' : 'var(--gray-400)'};color:#fff;border-radius:3px;font-size:0.7rem;font-weight:700;padding:0.1em 0">#${r+1}</span>
+            <span style="font-weight:600;color:var(--heritage)">${id}</span>
+            <span style="font-size:0.75rem;color:var(--gray-700);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(((c.chunk||c).text||'').slice(0,60))}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <div>
+        <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--teal);margin-bottom:0.5rem">After rerank ✓</div>
+        ${after.map((c, r) => {
+          const id = c.chunk?.id || c.id;
+          return `<div style="display:flex;align-items:center;gap:0.5rem;margin-bottom:0.3rem;font-size:0.8rem;${r===0?'font-weight:700':'opacity:0.65'}">
+            <span style="width:24px;text-align:center;background:${r===0?'var(--teal)':'var(--gray-400)'};color:#fff;border-radius:3px;font-size:0.7rem;font-weight:700;padding:0.1em 0">#${r+1}</span>
+            <span style="font-weight:600;color:var(--heritage)">${id}</span>
+            ${typeof c.rerankScore!=='undefined' ? '<span style="font-size:0.72rem;color:var(--gray-400)">(' + c.rerankScore + '/10)</span>' : ''}
+            <span style="font-size:0.75rem;color:var(--gray-700);flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(((c.chunk||c).text||'').slice(0,60))}</span>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>` +
+    (topAfter && beforeIds.indexOf(topAfter) > 0
+      ? `<p style="font-size:0.78rem;color:var(--teal);margin-top:0.5rem;font-weight:600">↑ ${topAfter} promoted from #${beforeIds.indexOf(topAfter)+1} → #1</p>`
+      : '');
+    openStage('pv-rerank');
+  }
+
+  function renderGenerateStage(result, candidates) {
+    const body = document.getElementById('pv-generate-body');
+    if (!result) { body.innerHTML = '<p class="text-muted text-sm">No result.</p>'; return; }
+
+    let ansHtml = esc(result.answer);
+    // Make citations clickable
+    ansHtml = ansHtml.replace(/\[C-(\d+)\]/g, (_, n) => {
+      const id = 'C-' + String(Number(n)).padStart(2, '0');
+      return `<span class="citation" onclick="scrollToChunk('${id}')" title="Click to view source">[C-${n}]</span>`;
+    });
+
+    let badge = '';
+    if (result.blocked) {
+      badge = '<div class="blocked" style="margin-top:0.75rem">🚫 Citations blocked — response contained invalid chunk IDs. Refusal returned.</div>';
+    } else if (result.refusal) {
+      badge = '<div class="blocked" style="margin-top:0.75rem">ℹ️ Out-of-scope — no sufficiently relevant content found. Refusal returned.</div>';
+    } else if (result.verified === true && result.citations) {
+      badge = '<div class="grounded" style="margin-top:0.75rem">✓ Citations verified — all ' + result.citations.length + ' citation(s) resolve to retrieved chunks.</div>';
+    } else if (result.mode === 'unsafe') {
+      badge = '<div class="blocked" style="margin-top:0.75rem">⚠️ Grounding OFF — free-form answer, no citation contract. Demo only.</div>';
+    }
+
+    body.innerHTML = '<div style="font-size:0.9rem;line-height:1.7;white-space:pre-wrap;color:var(--gray-900)">' + ansHtml + '</div>' + badge;
+    openStage('pv-generate');
+  }
+
+  function renderSourcePanel(candidates) {
+    document.getElementById('source-panel').style.display = 'block';
+    document.getElementById('source-panel-inner').innerHTML = candidates.map(c => {
+      const ch = c.chunk || c;
+      return `<div class="source-item" id="src-${ch.id}">
+        <div class="source-id">${ch.id}${ch.note ? ' — ' + esc(ch.note) : ''}</div>
+        <div>${esc(ch.text || '')}</div>
+      </div>`;
+    }).join('');
+  }
+
+  window.scrollToChunk = function(id) {
+    const el = document.getElementById('src-' + id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.style.background = '#fef9c3';
+    setTimeout(() => { el.style.background = ''; }, 1800);
+  };
+
+  // ═══════════════════════════════════════════════════════════════
+  //  PIPELINE STAGE ACCORDION
+  // ═══════════════════════════════════════════════════════════════
+  window.togglePipelineStage = function(id) {
+    const body  = document.getElementById(id + '-body');
+    const arrow = document.getElementById(id + '-arrow');
+    const open  = body.classList.contains('open');
+    body.classList.toggle('open', !open);
+    arrow.classList.toggle('open', !open);
+  };
+
+  function openStage(id) {
+    document.getElementById(id + '-body').classList.add('open');
+    document.getElementById(id + '-arrow').classList.add('open');
+  }
+
+  function setStageActive(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('active');
+  }
+
+  // ═══════════════════════════════════════════════════════════════
+  //  CHART (Section E)
+  // ═══════════════════════════════════════════════════════════════
+  let stackChart = null;
+
+  function chartData() {
+    const ctx  = document.getElementById('tog-ctx').checked;
+    const hyb  = document.getElementById('tog-hybrid').checked;
+    const rer  = document.getElementById('tog-rerank').checked;
+    const base = 5.7;
+    const a    = ctx ? 3.7 : base;
+    const b2   = hyb ? (ctx ? 2.9 : 3.5) : a;
+    const c2   = rer ? (hyb && ctx ? 1.9 : +(b2 * 0.78).toFixed(2)) : b2;
+    return {
+      values: [base, a, b2, c2],
+      active: [true, ctx, hyb, rer],
+    };
+  }
+
+  function initChart() {
+    const { values, active } = chartData();
+    const ctx = document.getElementById('stack-chart').getContext('2d');
+    stackChart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: ['Plain RAG', '+Context Notes', '+Hybrid Search', '+Reranking'],
+        datasets: [{
+          label: 'Miss-rate (%)',
+          data: values,
+          backgroundColor: active.map((on, i) =>
+            i === 0 ? 'rgba(192,57,43,0.75)' : on ? 'rgba(0,155,119,0.75)' : 'rgba(148,163,184,0.35)'),
+          borderColor: active.map((on, i) =>
+            i === 0 ? '#c0392b' : on ? '#009B77' : '#94a3b8'),
+          borderWidth: 2, borderRadius: 4,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { display: false },
+          tooltip: { callbacks: { label: ctx => ctx.raw.toFixed(1) + '% miss-rate' } }
+        },
+        scales: {
+          y: { beginAtZero: true, max: 7, title: { display: true, text: 'Miss-rate (%)' }, ticks: { callback: v => v + '%' } }
+        }
+      }
+    });
+  }
+
+  function updateChart() {
+    if (!stackChart) return;
+    const { values, active } = chartData();
+    stackChart.data.datasets[0].data = values;
+    stackChart.data.datasets[0].backgroundColor = active.map((on, i) =>
+      i === 0 ? 'rgba(192,57,43,0.75)' : on ? 'rgba(0,155,119,0.75)' : 'rgba(148,163,184,0.35)');
+    stackChart.data.datasets[0].borderColor = active.map((on, i) =>
+      i === 0 ? '#c0392b' : on ? '#009B77' : '#94a3b8');
+    stackChart.update();
+  }
+
+  window.addEventListener('load', initChart);
+
+  // ═══════════════════════════════════════════════════════════════
+  //  COPY BUTTONS
+  // ═══════════════════════════════════════════════════════════════
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const el = document.getElementById(btn.dataset.target);
+      if (!el) return;
+      try {
+        await navigator.clipboard.writeText(el.textContent);
+        btn.textContent = 'Copied!'; btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 1800);
+      } catch {
+        btn.textContent = 'Error';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+      }
+    });
+  });
+
+  // ═══════════════════════════════════════════════════════════════
+  //  UTILITIES
+  // ═══════════════════════════════════════════════════════════════
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function showError(msg) {
+    const el = document.getElementById('api-error');
+    el.textContent = msg; el.style.display = 'block';
+  }
+  function hideError() { document.getElementById('api-error').style.display = 'none'; }
+
+  function simpleHash(s) {
+    let h = 0;
+    for (let i = 0; i < Math.min(s.length, 2000); i++)
+      h = (Math.imul(31, h) + s.charCodeAt(i)) | 0;
+    return h;
+  }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,217 @@
+FICTIF BANK & TRUST — POLICY MANUAL (FICTIONAL)
+Version 4.2 | Effective: 2024-01-01 | Confidential — Internal Use Only
+
+This document is entirely fictional and created for educational purposes.
+Any resemblance to actual institutions, policies, or regulations is coincidental.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHAPTER 1 — GENERAL LENDING POLICIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1.1  LOAN APPROVAL AUTHORITY
+
+All loan decisions must be documented in the Loan Origination System
+(LOS) within 24 hours of commitment. Loan officers are responsible
+for verifying borrower identity, income, and employment status prior
+to application submission.
+
+Loans up to $250,000 may be approved by a single Loan Officer with
+at least three years of experience and satisfactory performance
+ratings. Loans between $250,001 and $749,999 require co-signature
+by a Branch Manager or Regional Credit
+Officer.
+
+Loans above $750,000 — including all jumbo residential mortgages and
+commercial term loans exceeding that threshold — require two signatures
+from authorized officers of Vice President rank or above. At least one
+signatory must be from the Credit Risk Committee. [CRED-01]
+
+Approvals must be recorded in the LOS, with the rationale documented,
+within one business day of the credit decision.
+
+1.2  DEBT-TO-INCOME LIMITS (STANDARD MORTGAGES)
+
+For conforming residential mortgages, the maximum allowable debt-to-
+income (DTI) ratio is 43%. This applies to all 30-year and 15-year
+fixed-rate products on primary residences with loan amounts within
+current FHFA conforming loan limits.
+
+1.3  JUMBO MORTGAGE UNDERWRITING STANDARDS
+
+Jumbo mortgages are defined as residential mortgage loans exceeding
+the FHFA conforming loan limit for the relevant county and year.
+
+Credit score minimum: 720 FICO (all three bureaus; use the middle
+score). Borrowers with a co-applicant must both meet this threshold.
+
+Debt-to-income ratio: The maximum DTI for a jumbo mortgage is 38%.
+This is stricter than the conforming standard (43%) to reflect the
+additional credit risk and the absence of agency backing. [CRED-02]
+
+Reserves: The borrower must demonstrate post-closing liquid reserves
+equal to at least 12 months of PITI (principal, interest, taxes,
+and insurance). Retirement accounts may be counted at 60% of
+their vested balance.
+
+Appraisal: Two independent appraisals are required for loans above
+$2,000,000. One appraisal must be from a Certified General Appraiser.
+
+Down payment: Minimum 20% for primary residence; 30% for second
+homes and investment properties.
+
+1.4  HOME EQUITY AND HELOC GUIDELINES
+
+Combined loan-to-value (CLTV) limits: 85% for primary residence,
+75% for second homes. HELOCs are not available on investment
+properties. Minimum draw: $10,000. Maximum line: $500,000.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHAPTER 2 — TAX REPORTING AND INTEREST INCOME
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+2.1  DEPOSIT INTEREST REPORTING — FORM 1099-INT
+
+The Bank is required to report interest income of $10 or more paid
+to any depositor during a calendar year on IRS Form 1099-INT (Interest
+Income). This requirement applies to interest paid on savings accounts,
+checking accounts, money market accounts, and certificates of deposit.
+
+Rules for Form 1099-INT:
+— Threshold: File when total interest paid to a single taxpayer during
+  the calendar year equals or exceeds $10.00.
+— Backup withholding: If the account is subject to backup withholding
+  (i.e., the TIN is missing or incorrect), withhold 24% before
+  reporting. Report withheld amounts in Box 4.
+— Bond premium: If the customer paid a premium on a bond, report the
+  net amount after amortization in Box 11.
+— Tax-exempt interest: Interest on municipal bonds or other tax-exempt
+  obligations is reported in Box 8, not Box 1. [TAX-01]
+
+Deadline: 1099-INT forms must be mailed to recipients by January 31
+and filed with the IRS by March 31 (electronic filing) or February 28
+(paper). Late filing penalties begin at $50 per form.
+
+2.2  FORM 1099-OID (ORIGINAL ISSUE DISCOUNT)
+
+Original Issue Discount (OID) accrued on zero-coupon bonds and certain
+other instruments must be reported on Form 1099-OID annually, even
+if the bondholder did not receive a cash payment. Report the OID
+attributable to the calendar year in Box 1. [TAX-02]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHAPTER 3 — RETIREMENT ACCOUNTS AND INVESTMENT PRODUCTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+3.1  IRA CUSTODIAL SERVICES
+
+Acme Bank offers custodial services for Traditional IRAs and Roth IRAs.
+Contribution limits and eligibility are governed by IRS rules effective
+for the relevant tax year.
+
+3.2  PERMISSIBLE IRA INVESTMENTS — PRECIOUS METALS
+
+Pursuant to IRC §408(m), an IRA may hold certain gold, silver,
+platinum, and palladium coins and bullion, subject to the following
+conditions:
+
+Gold coins eligible for IRA inclusion:
+— American Eagle gold coins (all denominations) issued by the U.S. Mint
+— Canadian Maple Leaf gold coins (.9999 fine)
+— Austrian Philharmonic gold coins (.9999 fine)
+— Australian Kangaroo/Nugget gold coins (.9999 fine)
+— Gold bullion bars of .995 or higher fineness, produced by
+  an exchange-approved refiner or assayer [IRA-01]
+
+Gold coins NOT eligible:
+— Collectible or numismatic coins (e.g., pre-1933 U.S. gold coins),
+  even if made of gold, are prohibited under IRC §408(m)(2).
+— South African Krugerrands are ineligible.
+— Any coin graded or slabbed by a third-party grading service is
+  treated as a collectible and is ineligible.
+
+Storage requirement: All IRA precious metals must be held in the
+physical possession of a qualified IRA trustee or custodian. The IRA
+owner may not take personal possession at any time without triggering
+a deemed distribution. [IRA-02]
+
+3.3  PROHIBITED TRANSACTIONS
+
+An IRA must not engage in any transaction prohibited under IRC §4975,
+including loans to the IRA owner, use of IRA assets as loan collateral,
+or purchase of property the IRA owner currently uses.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHAPTER 4 — BSA/AML COMPLIANCE AND WIRE TRANSFERS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+4.1  CURRENCY TRANSACTION REPORTS (CTR)
+
+The Bank is required to file a FinCEN Currency Transaction Report
+(CTR) for any transaction (or series of related transactions in a single
+business day) involving more than $10,000 in currency. [BSA-01]
+
+Structuring — intentionally breaking up transactions to avoid the
+$10,000 CTR threshold — is a federal crime under 31 U.S.C. §5324.
+Any pattern of transactions below $10,000 that appears designed to
+evade reporting must be reviewed by the BSA Officer.
+
+Exemptions: Certain customers (Phase I: banks, government agencies;
+Phase II: eligible non-listed businesses meeting volume criteria) may
+be exempt from CTR filing after proper due diligence and approval.
+
+4.2  SUSPICIOUS ACTIVITY REPORTS (SAR)
+
+A Suspicious Activity Report must be filed with FinCEN within 30
+calendar days of detection of a known or suspected violation of law
+or suspicious transaction involving $5,000 or more. [BSA-02]
+
+Transactions warranting SAR consideration include but are not limited to:
+— Structuring or attempts to structure transactions to avoid reporting
+— Unusual wire transfer patterns with no apparent business purpose
+— Rapid movement of funds (e.g., same-day receipt and wire-out)
+— Customers who are unwilling to provide identification
+— Transactions inconsistent with the customer's known business
+
+SAR filings are confidential. Staff must not disclose to the subject
+of a SAR that a report has been or may be filed (31 U.S.C. §5318(g)(2)).
+
+4.3  WIRE TRANSFER PROCEDURES
+
+Domestic wires: All outbound domestic wire transfers of $10,000 or
+more require dual authorization — a wire initiator and a separate
+wire approver. Approvers must have received wire fraud training
+within the past 12 months. [WIRE-01]
+
+International wires: All international wire transfers require:
+— OFAC screening of the beneficiary, beneficiary bank, and any
+  intermediary banks against the SDN and other OFAC lists.
+— For transfers of $3,000 or more, the Funds Transfer Record must
+  include the originator's name, address, account number, and the
+  beneficiary's name and account number.
+— Correspondent banking relationships must be reviewed for AML
+  adequacy before the first wire is sent.
+
+Hold period: Wires to newly opened accounts (less than 90 days old)
+must be held for review by the BSA team before release. [WIRE-02]
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+CHAPTER 5 — DATA GOVERNANCE AND RECORD RETENTION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+5.1  LOAN FILE RETENTION
+
+Closed loan files must be retained for a minimum of seven years from
+the date of final payment or sale of the loan. Electronic records are
+acceptable provided they are stored in an immutable format with audit
+logs. Original wet-ink signatures must be retained for regulatory loans.
+
+5.2  SAR AND CTR RETENTION
+
+SAR filings and supporting documentation must be retained for five
+years from the date of filing. CTR records must be retained for five
+years from the date of the transaction. Access to these records is
+restricted to BSA/AML staff, Legal, and authorized examiners.
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+END OF DOCUMENT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
